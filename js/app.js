@@ -1528,6 +1528,11 @@
         return;
       }
 
+      if (is_single_sentence_mode()) {
+        play_single_arrival();
+        return;
+      }
+
       const rest = image.getBoundingClientRect();
       const hold = document.createElement("div");
       hold.id = "card_vignette_hold";
@@ -1609,6 +1614,33 @@
     } catch (error) {
       console.error("그림 등장을 시작하지 못했습니다. 문장을 다시 뽑아 주세요.", error);
       release_flying_image();
+    }
+  }
+
+  /**
+   * 한 문장 모드는 캐릭터를 띄우지 않습니다.
+   * 문장 자리로 바로 스크롤한 뒤, 버튼과 문장만 서서히 나타나게 합니다.
+   */
+  function play_single_arrival() {
+    try {
+      // 카드가 살짝 작게 시작하는 등장 효과가 남아 있으면 위치가 몇 px 어긋나게 재어지므로 먼저 끝냅니다.
+      if (els.result_card) {
+        els.result_card.getAnimations().forEach(function finish_animation(animation) {
+          animation.finish();
+        });
+      }
+      const settled_scroll = scroll_top_for_arrival();
+      ensure_scroll_room(settled_scroll);
+      window.scrollTo({ top: settled_scroll, behavior: "instant" });
+      if (els.result_card) {
+        // 같은 클래스를 다시 붙이면 애니메이션이 다시 돌지 않으므로, 한 번 그려지게 한 뒤 붙입니다.
+        els.result_card.classList.remove("is_aurora_arriving");
+        void els.result_card.offsetWidth;
+        els.result_card.classList.add("is_aurora_arriving");
+      }
+      play_lead_kinetic();
+    } catch (error) {
+      console.error("한 문장 화면으로 옮기지 못했습니다. 문장은 카드에 그대로 있습니다.", error);
     }
   }
 
