@@ -18,15 +18,6 @@
   padding-bottom: var(--single_shift_bottom, 0px);
 }
 
-/* 구분선은 칸 맨 아래에 붙여, 문장 가운데 맞추기에 끼어들지 않게 합니다. */
-.card_body.is_single_sentence > .star_divider {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  margin: 0;
-}
-
 /* 고른 칸(is_single_pick)이 아닌 문장 칸과 얼굴 추천 글은 숨깁니다. */
 .card_body.is_single_sentence > .verse:not(.is_single_pick) {
   display: none;

@@ -1,19 +1,23 @@
 /*
- * 스케치 화면. html에 data-design="sketch"가 붙을 때만 원본 사진이 보입니다.
+ * 스케치 화면. html에 data-design="sketch"가 붙을 때 우주 공간 배경과 음악 음파를 보여 줍니다.
  */
 
 :root[data-design="sketch"] {
-  background: #101418;
+  background: #080d1e;
 }
 
-/* 위 버튼 아래를 사진이 끝까지 쓰도록, 화면 높이로 고정합니다. */
+/* 위 버튼 아래를 우주 배경이 끝까지 쓰도록, 화면 높이로 고정합니다. */
 :root[data-design="sketch"] body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
-  background: #101418;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(245, 194, 107, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 82% 22%, rgba(220, 230, 253, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(47, 52, 71, 0.65) 0%, transparent 55%),
+    linear-gradient(180deg, #080d1e 0%, #0e1324 52%, #161b2c 100%);
 }
 
 :root[data-design="sketch"] .stage {
@@ -42,16 +46,15 @@
   flex-direction: column;
   width: 100%;
   min-height: 0;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 목록을 열어도 위 띠를 고정하지 않습니다. 고정했다가 풀면 사진이 번쩍입니다. */
+/* 목록을 열어도 위 띠를 고정하지 않습니다. */
 :root[data-design="sketch"].is_music_list_open .top_bar {
   position: sticky;
 }
 
-/* 비율은 버리고, 남은 화면 전체를 같은 사각형으로 채웁니다. */
+/* 남은 화면 전체를 우주 배경으로 채웁니다. */
 .sketch_frame {
   position: relative;
   flex: 1 1 auto;
@@ -60,101 +63,190 @@
   min-height: 0;
   overflow: hidden;
   border-radius: 0;
-  background: #101418;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(245, 194, 107, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 82% 22%, rgba(220, 230, 253, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(47, 52, 71, 0.65) 0%, transparent 55%),
+    linear-gradient(180deg, #080d1e 0%, #0e1324 52%, #161b2c 100%);
 }
 
-/* 지금 사진(원본+파스텔)을 한 겹으로 두고, 다음 사진과 겹쳐 바꿉니다. */
-.sketch_layer {
+/* 우주 배경 레이어: stitch_card_design/우주공간/code.html의 #ambient-layer와 동일한 구조입니다. */
+.sketch_space_bg {
   position: absolute;
   inset: 0;
   z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.sketch_image {
+@keyframes milkyWayRotate {
+  0% {
+    transform: rotate(-34deg);
+  }
+
+  100% {
+    transform: rotate(326deg);
+  }
+}
+
+@keyframes floatParticle {
+  0%,
+  100% {
+    transform: translateY(0) translateX(0) scale(1);
+    opacity: 0.3;
+  }
+
+  50% {
+    transform: translateY(-28px) translateX(12px) scale(1.22);
+    opacity: 0.85;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes shootingStar {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-28deg) scaleX(0.4);
+  }
+
+  12% {
+    opacity: 0.9;
+    transform: translate3d(-36px, 19px, 0) rotate(-28deg) scaleX(1);
+  }
+
+  32% {
+    opacity: 0;
+    transform: translate3d(-110px, 58px, 0) rotate(-28deg) scaleX(0.7);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-110px, 58px, 0) rotate(-28deg) scaleX(0.7);
+  }
+}
+
+.sketch_space_bg .ambient-particle {
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  background: #101418;
-  transition: none;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(0.6px);
+  box-shadow: 0 0 12px rgba(255, 226, 184, 0.55);
+  animation: floatParticle var(--dur, 7s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
 }
 
-/* 파스텔은 원본 위에 얹습니다. 손을 대지 않으면 원본에서 파스텔까지 한 번 갑니다. */
-.sketch_pastel {
+.sketch_space_bg .twinkle-star {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: twinkle var(--twinkle-dur, 4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.sketch_space_bg .w-2 {
+  width: 0.5rem;
+}
+
+.sketch_space_bg .h-2 {
+  height: 0.5rem;
+}
+
+.sketch_space_bg .w-2\.5 {
+  width: 0.625rem;
+}
+
+.sketch_space_bg .h-2\.5 {
+  height: 0.625rem;
+}
+
+.sketch_space_bg .w-3\.5 {
+  width: 0.875rem;
+}
+
+.sketch_space_bg .h-3\.5 {
+  height: 0.875rem;
+}
+
+.sketch_space_bg .bg-primary\/70 {
+  background-color: rgba(255, 226, 184, 0.7);
+}
+
+.sketch_space_bg .bg-tertiary\/80 {
+  background-color: rgba(220, 230, 253, 0.8);
+}
+
+.sketch_space_bg .bg-secondary\/55 {
+  background-color: rgba(253, 184, 126, 0.55);
+}
+
+.sketch_space_bg .bg-primary-container\/70 {
+  background-color: rgba(245, 194, 107, 0.7);
+}
+
+.sketch_space_bg .bg-tertiary-fixed-dim\/70 {
+  background-color: rgba(189, 199, 220, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch_space_bg > div:first-child,
+  .sketch_space_bg .ambient-particle,
+  .sketch_space_bg .twinkle-star {
+    animation: none !important;
+  }
+
+  .sketch_space_bg .shooting-star {
+    animation: none !important;
+    opacity: 0.35 !important;
+  }
+}
+
+/* 화면 하단의 별빛 무리(stitch_card_design/우주공간 하단 장식)입니다. 음파 위에 놓입니다. */
+.sketch_space_cluster {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
   z-index: 2;
-  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%) scale(1.12);
+  transform-origin: center bottom;
   pointer-events: none;
 }
 
-@keyframes sketch_pastel_in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+.sketch_space_cluster_inner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 240px;
+  height: 130px;
+  padding: 0 16px 16px;
+  overflow: hidden;
+  z-index: 1;
 }
 
-/* 9초 동안 원본이 파스텔로 바뀌고, 그 상태에서 멈춥니다. */
-.sketch_pastel.is_breathing {
-  animation: sketch_pastel_in 9s ease-in-out forwards;
-}
-
-/* 지금 사진은 사라지고, 다음 사진은 같은 시간 동안 나타납니다. */
-@keyframes sketch_fade_out {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes sketch_fade_in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-.sketch_layer.is_leaving {
-  animation: sketch_fade_out 6s ease-in-out forwards;
-  pointer-events: none;
-}
-
-/* 오로라 목록과 같은 74% 불투명도입니다. 흐림 필터는 쓰지 않습니다. 목록을 닫을 때 필터가 사라지면 사진이 번쩍입니다. */
+/* 오로라 목록과 같은 74% 불투명도입니다. */
 :root[data-design="sketch"] .music_panel::before,
 :root[data-design="sketch"] .lang_panel::before {
-  background: rgba(16, 20, 24, 0.74);
+  background: rgba(14, 19, 36, 0.74);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-/* 다음 사진은 다 불러온 뒤에만 위에 올립니다. 그 전에는 이전 사진이 그대로 보입니다. */
-.sketch_image_next {
-  z-index: 3;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.sketch_image_next.is_shown {
-  opacity: 1;
-}
-
-/* 다음 사진이 들어오는 6초. 위의 사라짐과 같이 시작합니다. */
-.sketch_image_next.is_arriving {
-  animation: sketch_fade_in 6s ease-in-out forwards;
-}
-
-/* 사진 맨 아래에 겹치는 음파. 높이는 이전 80px의 절반입니다. */
+/* 화면 맨 아래에 겹치는 음파. 높이는 이전 80px의 절반입니다. */
 .sketch_wave {
   display: none;
 }
@@ -195,7 +287,6 @@
   background-size: 220% 100%;
   background-position: 0% 50%;
   color: #1c1914;
-  /* 화면이 바뀔 때 버튼이 따라오는 속도를 한 번 더 늦춥니다. 직전보다 두 배입니다. */
   animation:
     selected_color_flow 32s ease-in-out infinite,
     selected_button_pop 4.8s cubic-bezier(0.22, 0.7, 0.2, 1);

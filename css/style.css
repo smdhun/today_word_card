@@ -1987,7 +1987,6 @@ fieldset {
 .choice_mark,
 .choice_dot,
 .title_aurora,
-.epilogue_aurora,
 .label_aurora {
   display: none;
 }
@@ -2560,32 +2559,6 @@ fieldset {
   font-family: var(--font_label);
 }
 
-/* 별 하나를 가운데 둔 구분선 */
-.star_divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0;
-  color: var(--primary);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.star_divider::before,
-.star_divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-}
-
-.star_divider::before {
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--primary) 30%, transparent));
-}
-
-.star_divider::after {
-  background: linear-gradient(to left, transparent, color-mix(in srgb, var(--primary) 30%, transparent));
-}
-
 /* ───────── 맺음말 ───────── */
 
 .epilogue {
@@ -2594,13 +2567,6 @@ fieldset {
   font-size: 13px;
   line-height: 22px;
   text-align: center;
-}
-
-.epilogue_stars {
-  margin-top: 18px;
-  color: color-mix(in srgb, var(--primary) 45%, transparent);
-  font-size: 10px;
-  letter-spacing: 0.1em;
 }
 
 /* 속담 자료의 출처 표시 */

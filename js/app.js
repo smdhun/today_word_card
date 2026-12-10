@@ -38,8 +38,8 @@
   const INTRO_MOOD_IDS = ["joy", "calm", "excited", "anxious", "tired", "sad"];
   // 얼굴이 나타난 뒤 다음 기분으로 넘어가기까지 기다립니다.
   const INTRO_STEP_MS = 1600;
-  // 한 문장 모드에서 아래 문구의 별 줄과 화면 아래 사이에 남길 여백입니다.
-  const SINGLE_EPILOGUE_BOTTOM_GAP = 16;
+  // 한 문장 모드에서 맺음말 영역 아래와 화면 아래 사이에 남길 여백입니다.
+  const SINGLE_SCREEN_BOTTOM_GAP = 16;
   // 한 문장 모드가 마지막으로 도착한 스크롤 위치입니다. 칸을 바꿀 때 같은 화면 기준으로 다시 맞춥니다.
   let single_layout_scroll_top = null;
 
@@ -1408,7 +1408,7 @@
 
   /**
    * 한 문장 모드에서 스크롤이 scroll_top에 멈췄을 때를 기준으로 문장 칸 높이를 늘립니다.
-   * 아래 문구(화면을 닫기 전…, 별 줄)는 화면 맨 아래에 닿고, 문장은 화면 세로 가운데에 옵니다.
+   * 맺음말 영역(푸터)은 화면 맨 아래에 닿고, 문장은 화면 세로 가운데에 옵니다.
    * 칸 안에서는 CSS가 문장을 가운데에 두므로, 문장 길이가 바뀌어도 다시 계산하지 않아도 됩니다.
    */
   function fit_single_sentence_layout(scroll_top) {
@@ -1420,14 +1420,15 @@
       body.style.removeProperty("--single_body_height");
       body.style.removeProperty("--single_shift_top");
       body.style.removeProperty("--single_shift_bottom");
-      const epilogue_end = document.querySelector(".epilogue_stars");
-      if (!is_single_sentence_mode() || !epilogue_end) {
+      // 맺음말 영역(푸터)이 페이지의 마지막 요소이므로, 그 아래 끝을 화면 맨 아래 기준으로 씁니다.
+      const footer_end = document.querySelector(".epilogue");
+      if (!is_single_sentence_mode() || !footer_end) {
         return;
       }
       const body_rect = body.getBoundingClientRect();
       const body_top = body_rect.top + window.scrollY;
       const body_bottom = body_rect.bottom + window.scrollY;
-      const epilogue_bottom = epilogue_end.getBoundingClientRect().bottom + window.scrollY + SINGLE_EPILOGUE_BOTTOM_GAP;
+      const epilogue_bottom = footer_end.getBoundingClientRect().bottom + window.scrollY + SINGLE_SCREEN_BOTTOM_GAP;
       const screen_bottom = scroll_top + window.innerHeight;
       const extra = screen_bottom - epilogue_bottom;
       // 글이 이미 화면보다 길면 늘리지 않습니다.

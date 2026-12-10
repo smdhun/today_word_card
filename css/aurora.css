@@ -44,8 +44,7 @@
   display: inline;
 }
 
-:root[data-design="aurora"] .title_aurora,
-:root[data-design="aurora"] .epilogue_aurora {
+:root[data-design="aurora"] .title_aurora {
   display: block;
 }
 
