@@ -6,8 +6,8 @@
 (function init_single_sentence() {
   const root = (window.TodayWordCard = window.TodayWordCard || {});
 
-  // 한 문장 모드를 쓰는 기분입니다. 다른 기분도 바꾸려면 여기에 기분 이름을 더합니다.
-  const SINGLE_SENTENCE_MOODS = ["joy"];
+  // 한 문장 모드를 쓰는 기분입니다. 기쁨, 평온, 설렘, 불안, 피곤, 우울 모두 같은 연출을 씁니다.
+  const SINGLE_SENTENCE_MOODS = ["joy", "calm", "excited", "anxious", "tired", "sad"];
   // 칸을 바꿀 때 옛 문장이 사라지는 시간, 새 칸이 들어오는 시간, 인물 이름이 나타나는 시간입니다.
   const SWAP_OUT_MS = 240;
   const SWAP_IN_MS = 220;
