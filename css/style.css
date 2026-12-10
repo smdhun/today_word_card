@@ -2597,7 +2597,7 @@ fieldset {
 }
 
 .epilogue_stars {
-  margin-top: 8px;
+  margin-top: 18px;
   color: color-mix(in srgb, var(--primary) 45%, transparent);
   font-size: 10px;
   letter-spacing: 0.1em;

@@ -12,6 +12,8 @@
   const SWAP_OUT_MS = 240;
   const SWAP_IN_MS = 220;
   const PERSON_FADE_MS = 360;
+  // 같은 별빛 효과가 다시 나오기 전까지 최소한 건너뛸 횟수입니다.
+  const STYLE_COOLDOWN_COUNT = 60;
 
   // 네 종류의 칸과, 칸마다 쓰는 별빛 모양입니다.
   const KINDS = [
@@ -25,6 +27,8 @@
   let current_kind = null;
   // 바로 전에 보인 칸의 종류입니다. 같은 종류가 연달아 나오지 않게 합니다.
   let last_kind_id = "";
+  // 최근에 쓴 별빛 효과 이름 목록입니다. 최소 60번 이내에는 같은 효과가 다시 나오지 않게 합니다.
+  const recent_style_ids = [];
   // 칸 바꾸기를 누를 때마다 바뀌는 번호입니다. 사라지는 중에 또 누르면 앞의 요청은 버립니다.
   let swap_token = 0;
   let swap_animation = null;
@@ -186,7 +190,31 @@
   };
 
   /**
-   * 고른 칸의 문장을 그 종류의 별빛으로 드러냅니다. 격언이면 문장 뒤에 인물 이름이 나타납니다.
+   * 등록된 별빛 효과 중 최근 60번 이내에 쓰지 않은 효과를 무작위로 고릅니다.
+   */
+  function pick_random_style(fallback_style) {
+    const all_styles = Array.isArray(root.SPARKLE_STYLE_LIST) && root.SPARKLE_STYLE_LIST.length
+      ? root.SPARKLE_STYLE_LIST
+      : [fallback_style || "burst"];
+    // 전체 효과 수가 10개 이하일 때도 고를 후보가 남도록 최근 기록 길이를 맞춥니다.
+    const cooldown_limit = Math.min(STYLE_COOLDOWN_COUNT, Math.max(0, all_styles.length - 1));
+    const blocked_styles = cooldown_limit > 0 ? recent_style_ids.slice(-cooldown_limit) : [];
+    const fresh = blocked_styles.length
+      ? all_styles.filter(function is_not_recent_style(style_name) {
+        return blocked_styles.indexOf(style_name) === -1;
+      })
+      : all_styles;
+    const pool = fresh.length ? fresh : all_styles;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    recent_style_ids.push(picked);
+    if (recent_style_ids.length > STYLE_COOLDOWN_COUNT) {
+      recent_style_ids.shift();
+    }
+    return picked;
+  }
+
+  /**
+   * 고른 칸의 문장을 무작위 별빛 효과로 드러냅니다. 격언이면 문장 뒤에 인물 이름이 나타납니다.
    */
   root.play_single_sentence = function play_single_sentence() {
     try {
@@ -201,7 +229,7 @@
         parts.person.classList.add("is_single_waiting");
       }
       return root.play_sparkle_text(parts.text, {
-        style: current_kind.style,
+        style: pick_random_style(current_kind.style),
         canvas_host: parts.block,
         burst_anchor: parts.label,
       }).then(function on_sentence_done() {

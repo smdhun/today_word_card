@@ -14,12 +14,46 @@
   const STYLE_SWEEP = "sweep";
   const STYLE_RAIN = "rain";
   const STYLE_CONSTELLATION = "constellation";
+  const STYLE_METEOR = "meteor";
+  const STYLE_AURORA_VEIL = "aurora_veil";
+  const STYLE_HALO_RING = "halo_ring";
+  const STYLE_FIREFLY = "firefly";
+  const STYLE_RIPPLE = "ripple";
+  const STYLE_PETAL_DRIFT = "petal_drift";
+  const STYLE_MIST_CLEAR = "mist_clear";
+  const STYLE_SNOW_SETTLE = "snow_settle";
+  const STYLE_SPOTLIGHT = "spotlight";
+  const STYLE_CENTER_UNFOLD = "center_unfold";
+  const STYLE_INK_BLOOM = "ink_bloom";
+  const STYLE_TYPE_GLOW = "type_glow";
+  const STYLE_CONFETTI_GOLD = "confetti_gold";
+  const STYLE_RISING_SPARKS = "rising_sparks";
+  const STYLE_PRISM_FLASH = "prism_flash";
+  const STYLE_HEARTBEAT_GLOW = "heartbeat_glow";
+
   root.SPARKLE_STYLES = {
     BURST: STYLE_BURST,
     SWEEP: STYLE_SWEEP,
     RAIN: STYLE_RAIN,
     CONSTELLATION: STYLE_CONSTELLATION,
+    METEOR: STYLE_METEOR,
+    AURORA_VEIL: STYLE_AURORA_VEIL,
+    HALO_RING: STYLE_HALO_RING,
+    FIREFLY: STYLE_FIREFLY,
+    RIPPLE: STYLE_RIPPLE,
+    PETAL_DRIFT: STYLE_PETAL_DRIFT,
+    MIST_CLEAR: STYLE_MIST_CLEAR,
+    SNOW_SETTLE: STYLE_SNOW_SETTLE,
+    SPOTLIGHT: STYLE_SPOTLIGHT,
+    CENTER_UNFOLD: STYLE_CENTER_UNFOLD,
+    INK_BLOOM: STYLE_INK_BLOOM,
+    TYPE_GLOW: STYLE_TYPE_GLOW,
+    CONFETTI_GOLD: STYLE_CONFETTI_GOLD,
+    RISING_SPARKS: STYLE_RISING_SPARKS,
+    PRISM_FLASH: STYLE_PRISM_FLASH,
+    HEARTBEAT_GLOW: STYLE_HEARTBEAT_GLOW,
   };
+  root.SPARKLE_STYLE_LIST = Object.values(root.SPARKLE_STYLES);
 
   // 공통: 단어가 자리 잡는 시간, 다 나온 뒤 반짝이는 시간, 단어 사이 간격의 범위입니다.
   const WORD_ENTER_MS = 640;
@@ -79,6 +113,11 @@
   const COLOR_CORE = "255, 250, 232";
   const COLOR_WARM = "255, 222, 164";
   const COLOR_GOLD = "232, 193, 118";
+  const COLOR_CYAN = "120, 230, 235";
+  const COLOR_VIOLET = "182, 146, 255";
+  const COLOR_PINK = "255, 184, 210";
+  const COLOR_EMBER = "255, 152, 86";
+  const COLOR_WHITE = "245, 250, 255";
 
   // 연출 중인 칸과 그 상태입니다.
   const plays = new Map();
@@ -128,12 +167,14 @@
 
   /**
    * 은은한 빛 번짐이 있는 둥근 별가루 한 알을 그립니다.
+   * color를 넘기면 그 색으로 빛납니다.
    */
-  function draw_dot(ctx, x, y, radius, alpha) {
+  function draw_dot(ctx, x, y, radius, alpha, color) {
+    const mid_color = color || COLOR_WARM;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 3);
     glow.addColorStop(0, rgba(COLOR_CORE, alpha));
-    glow.addColorStop(0.35, rgba(COLOR_WARM, alpha * 0.6));
-    glow.addColorStop(1, rgba(COLOR_GOLD, 0));
+    glow.addColorStop(0.35, rgba(mid_color, alpha * 0.6));
+    glow.addColorStop(1, rgba(mid_color, 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(x, y, radius * 3, 0, Math.PI * 2);
@@ -309,6 +350,27 @@
         { opacity: 1, clipPath: open_clip, filter: "brightness(1.4)", textShadow: shine, offset: 0.6 },
         { opacity: 1, clipPath: open_clip, filter: "brightness(1)", textShadow: base_shadow },
       ], { duration: SWEEP_WIPE_MS + 260, easing: "ease-out", fill: "forwards" });
+    }
+    if (mode === "mist") {
+      return group.animate([
+        { opacity: 0, transform: "scale(1.06)", filter: "blur(14px) brightness(1.4)", textShadow: "0 0 24px " + rgba(COLOR_WHITE, 0.7) },
+        { opacity: 0.85, transform: "scale(1.01)", filter: "blur(2px) brightness(1.2)", textShadow: shine, offset: 0.55 },
+        { opacity: 1, transform: "scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
+      ], { duration: WORD_ENTER_MS + 180, easing: "ease-out", fill: "forwards" });
+    }
+    if (mode === "pop") {
+      return group.animate([
+        { opacity: 0, transform: "translateY(0.45em) scale(0.75)", filter: "blur(4px) brightness(1.9)", textShadow: shine },
+        { opacity: 1, transform: "translateY(-0.08em) scale(1.09)", filter: "blur(0px) brightness(1.4)", textShadow: shine, offset: 0.45 },
+        { opacity: 1, transform: "translateY(0) scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
+      ], { duration: WORD_ENTER_MS - 60, easing: EASE_WORD, fill: "forwards" });
+    }
+    if (mode === "bloom") {
+      return group.animate([
+        { opacity: 0, transform: "scale(0.86)", filter: "blur(10px) brightness(1.5)", textShadow: "0 0 26px " + rgba(COLOR_GOLD, 0.85) },
+        { opacity: 1, transform: "scale(1.02)", filter: "blur(1px) brightness(1.25)", textShadow: shine, offset: 0.5 },
+        { opacity: 1, transform: "scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
+      ], { duration: WORD_ENTER_MS + 120, easing: "ease-out", fill: "forwards" });
     }
     return group.animate([
       { opacity: 0, transform: "translateY(0.35em) scale(0.9)", filter: "blur(8px) brightness(2)", textShadow: "0 0 0 transparent" },
@@ -588,11 +650,687 @@
     };
   }
 
+  /**
+   * 1. 유성우: 별똥별 3개가 대각선으로 스쳐 지나가며 꼬리 불꽃을 남기고 문장이 드러납니다.
+   */
+  function plan_meteor(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 220 + index * stagger;
+    });
+    const meteors = [
+      { start: 60, duration: 520, offset_y: -26 },
+      { start: 280, duration: 540, offset_y: 8 },
+      { start: 520, duration: 520, offset_y: 36 },
+    ];
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 120,
+      draw: function draw_meteor(ctx, elapsed) {
+        const box = stage.box(stage.camera);
+        meteors.forEach(function draw_one(meteor) {
+          const age = elapsed - meteor.start;
+          if (age < 0 || age > meteor.duration) {
+            return;
+          }
+          const progress = ease_out_cubic(age / meteor.duration);
+          const from_x = stage.is_rtl ? box.x + box.width + 50 : box.x - 50;
+          const to_x = stage.is_rtl ? box.x - 50 : box.x + box.width + 50;
+          const from_y = box.y + meteor.offset_y - 38;
+          const to_y = box.y + box.height + meteor.offset_y + 18;
+          const x = from_x + (to_x - from_x) * progress;
+          const y = from_y + (to_y - from_y) * progress;
+          const tail_x = x - (to_x - from_x) * 0.24;
+          const tail_y = y - (to_y - from_y) * 0.24;
+          const fade = Math.sin(progress * Math.PI);
+          const grad = ctx.createLinearGradient(tail_x, tail_y, x, y);
+          grad.addColorStop(0, rgba(COLOR_GOLD, 0));
+          grad.addColorStop(0.6, rgba(COLOR_WARM, 0.55 * fade));
+          grad.addColorStop(1, rgba(COLOR_CORE, 0.95 * fade));
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(tail_x, tail_y);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          draw_sparkle(ctx, x, y, 5.5, fade);
+          if (Math.random() < 0.7) {
+            stage.particles.push({
+              kind: "spark", x: x, y: y,
+              vx: random_between(-25, 25), vy: random_between(-20, 20),
+              born: elapsed, life: random_between(260, 440), size: random_between(0.8, 1.5),
+            });
+          }
+        });
+      },
+    };
+  }
+
+  /**
+   * 2. 오로라 커튼: 청록·보라·금빛 빛 장막이 위에서 아래로 열리며 문장이 드러납니다.
+   */
+  function plan_aurora_veil(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 200 + index * stagger;
+    });
+    const veil_ms = 1250;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "mist",
+      camera_delay: 140,
+      draw: function draw_aurora_veil(ctx, elapsed) {
+        if (elapsed > veil_ms) {
+          return;
+        }
+        const progress = elapsed / veil_ms;
+        const fade = Math.sin(progress * Math.PI);
+        const box = stage.box(stage.camera);
+        const top = box.y - 46 + progress * (box.height + 70);
+        const band_height = 58;
+        const grad = ctx.createLinearGradient(box.x - 20, top - band_height, box.x + box.width + 20, top + band_height);
+        grad.addColorStop(0, rgba(COLOR_CYAN, 0));
+        grad.addColorStop(0.28, rgba(COLOR_CYAN, 0.34 * fade));
+        grad.addColorStop(0.55, rgba(COLOR_VIOLET, 0.32 * fade));
+        grad.addColorStop(0.82, rgba(COLOR_GOLD, 0.24 * fade));
+        grad.addColorStop(1, rgba(COLOR_GOLD, 0));
+        ctx.fillStyle = grad;
+        ctx.fillRect(box.x - 24, top - band_height / 2, box.width + 48, band_height);
+      },
+    };
+  }
+
+  /**
+   * 3. 달무리: 문장 가운데에서 금빛 원형 고리가 바깥으로 퍼지며 글자가 밝아집니다.
+   */
+  function plan_halo_ring(stage) {
+    const count = stage.groups.length;
+    const mid = (count - 1) / 2;
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      const dist = Math.abs(index - mid);
+      return 200 + dist * 130;
+    });
+    const ring_ms = 1150;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "bloom",
+      camera_delay: 140,
+      draw: function draw_halo_ring(ctx, elapsed) {
+        if (elapsed > ring_ms) {
+          return;
+        }
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const max_radius = Math.max(box.width, box.height) * 0.72 + 24;
+        const progress = ease_out_cubic(elapsed / ring_ms);
+        const radius = Math.max(4, max_radius * progress);
+        const fade = 1 - elapsed / ring_ms;
+        ctx.strokeStyle = rgba(COLOR_WARM, 0.65 * fade);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(COLOR_GOLD, 0.3 * fade);
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      },
+    };
+  }
+
+  /**
+   * 4. 반딧불: 따뜻한 노란빛 점들이 문장 주변을 맴돌다 단어에 모여들며 켜집니다.
+   */
+  function plan_firefly(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const fly_ms = 740;
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 160 + index * stagger + fly_ms * 0.75;
+    });
+    stage.groups.forEach(function spawn_flies(group, group_index) {
+      const box = stage.box(group);
+      for (let index = 0; index < 4; index += 1) {
+        const angle = random_between(0, Math.PI * 2);
+        const dist = random_between(46, 96);
+        const sx = box.x + box.width / 2 + Math.cos(angle) * dist;
+        const sy = box.y + box.height / 2 + Math.sin(angle) * dist;
+        stage.particles.push({
+          kind: "seeker", group: group,
+          start: { x: sx, y: sy },
+          control: { x: sx + random_between(-42, 42), y: sy + random_between(-42, 42) },
+          target_u: random_between(0.15, 0.85), target_v: random_between(0.25, 0.75),
+          born: 100 + group_index * stagger + random_between(0, 120),
+          life: fly_ms * random_between(0.85, 1.15), size: random_between(1.6, 2.6),
+          is_star: false, glint_chance: 0.4,
+        });
+      }
+    });
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 160,
+      draw: function draw_firefly() {},
+    };
+  }
+
+  /**
+   * 5. 수면 파문: 잔잔한 물결 원이 3겹 번지면서 문장이 물 위로 떠오르듯 나타납니다.
+   */
+  function plan_ripple(stage) {
+    const count = stage.groups.length;
+    const mid = (count - 1) / 2;
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 220 + Math.abs(index - mid) * 120;
+    });
+    const waves = [0, 220, 440];
+    const wave_ms = 920;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "bloom",
+      camera_delay: 160,
+      draw: function draw_ripple(ctx, elapsed) {
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const max_rx = box.width * 0.68 + 24;
+        const max_ry = box.height * 0.68 + 18;
+        waves.forEach(function draw_wave(start) {
+          const age = elapsed - start;
+          if (age < 0 || age > wave_ms) {
+            return;
+          }
+          const progress = ease_out_cubic(age / wave_ms);
+          const fade = (1 - age / wave_ms) * 0.65;
+          ctx.strokeStyle = rgba(COLOR_CYAN, fade);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, Math.max(4, max_rx * progress), Math.max(3, max_ry * progress), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      },
+    };
+  }
+
+  /**
+   * 6. 꽃잎 날림: 연한 금빛·분홍빛 작은 꽃잎 입자들이 바람처럼 스쳐 지나가며 문장이 드러납니다.
+   */
+  function plan_petal_drift(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 220 + index * stagger;
+    });
+    const box = stage.box(stage.camera);
+    const colors = [COLOR_PINK, COLOR_WARM, COLOR_GOLD];
+    const dir = stage.is_rtl ? -1 : 1;
+    for (let index = 0; index < 24; index += 1) {
+      stage.particles.push({
+        kind: "petal",
+        x: stage.is_rtl ? box.x + box.width + random_between(0, 40) : box.x - random_between(0, 40),
+        y: box.y - 24 + random_between(0, box.height + 36),
+        vx: dir * random_between(90, 175),
+        vy: random_between(14, 46),
+        angle: random_between(0, Math.PI * 2),
+        spin: random_between(-2.4, 2.4),
+        phase: random_between(0, Math.PI * 2),
+        color: colors[index % colors.length],
+        born: random_between(0, 560),
+        life: random_between(950, 1450),
+        size: random_between(2.8, 4.4),
+      });
+    }
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 140,
+      draw: function draw_petal_drift() {},
+    };
+  }
+
+  /**
+   * 7. 안개 걷힘: 뿌연 흐림과 은은한 안개 입자가 바깥으로 걷히며 글자가 또렷해집니다.
+   */
+  function plan_mist_clear(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 220 + index * stagger;
+    });
+    const mist_ms = 1200;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "mist",
+      camera_delay: 160,
+      draw: function draw_mist_clear(ctx, elapsed) {
+        if (elapsed > mist_ms) {
+          return;
+        }
+        const progress = ease_out_cubic(elapsed / mist_ms);
+        const fade = (1 - progress) * 0.28;
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const spread = 24 + progress * 90;
+        [-1, 1].forEach(function draw_cloud(side) {
+          const gx = cx + side * spread;
+          const grad = ctx.createRadialGradient(gx, cy, 4, gx, cy, box.width * 0.45 + 36);
+          grad.addColorStop(0, rgba(COLOR_WHITE, fade));
+          grad.addColorStop(1, rgba(COLOR_WHITE, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, cy, box.width * 0.45 + 36, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+    };
+  }
+
+  /**
+   * 8. 빛눈 안착: 작고 부드러운 하얀 빛송이가 좌우로 흔들리며 내려와 문장 주변에 머뭅니다.
+   */
+  function plan_snow_settle(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const fall_ms = 760;
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 120 + index * stagger + fall_ms * 0.72;
+    });
+    stage.groups.forEach(function spawn_snow(group, group_index) {
+      const box = stage.box(group);
+      for (let index = 0; index < 5; index += 1) {
+        const target_u = random_between(0.08, 0.92);
+        const start_x = box.x + box.width * target_u + random_between(-24, 24);
+        const start_y = box.y - 76 - random_between(0, 34);
+        stage.particles.push({
+          kind: "seeker", group: group,
+          start: { x: start_x, y: start_y },
+          control: { x: start_x + (index % 2 === 0 ? 28 : -28), y: start_y + 42 },
+          target_u: target_u, target_v: random_between(0.2, 0.8),
+          born: 80 + group_index * stagger + random_between(0, 140),
+          life: fall_ms * random_between(0.9, 1.15), size: random_between(1.4, 2.4),
+          is_star: index === 0, glint_chance: 0.3,
+        });
+      }
+    });
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "mist",
+      camera_delay: 140,
+      draw: function draw_snow_settle() {},
+    };
+  }
+
+  /**
+   * 9. 무대 조명: 위에서 부드러운 원뿔 빛이 내려와 문장 가운데를 비추며 서서히 밝아집니다.
+   */
+  function plan_spotlight(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 200 + index * stagger;
+    });
+    const beam_ms = 1350;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 120,
+      draw: function draw_spotlight(ctx, elapsed) {
+        if (elapsed > beam_ms) {
+          return;
+        }
+        const progress = elapsed / beam_ms;
+        const fade = Math.sin(progress * Math.PI) * 0.36;
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const top_y = Math.max(0, box.y - 72);
+        const bottom_y = box.y + box.height + 28;
+        const half_w = box.width * 0.58 + 24;
+        const grad = ctx.createLinearGradient(cx, top_y, cx, bottom_y);
+        grad.addColorStop(0, rgba(COLOR_CORE, fade));
+        grad.addColorStop(0.6, rgba(COLOR_WARM, fade * 0.55));
+        grad.addColorStop(1, rgba(COLOR_GOLD, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, top_y);
+        ctx.lineTo(cx + 16, top_y);
+        ctx.lineTo(cx + half_w, bottom_y);
+        ctx.lineTo(cx - half_w, bottom_y);
+        ctx.closePath();
+        ctx.fill();
+      },
+    };
+  }
+
+  /**
+   * 10. 가운데서 펼침: 문장 정중앙에서 양옆으로 커튼이 열리듯 대칭으로 드러납니다.
+   */
+  function plan_center_unfold(stage) {
+    const count = stage.groups.length;
+    const mid = (count - 1) / 2;
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 180 + Math.abs(index - mid) * 140;
+    });
+    const unfold_ms = 980;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 120,
+      draw: function draw_center_unfold(ctx, elapsed) {
+        if (elapsed > unfold_ms) {
+          return;
+        }
+        const progress = ease_out_cubic(elapsed / unfold_ms);
+        const fade = 1 - elapsed / unfold_ms;
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const span = (box.width / 2 + 16) * progress;
+        const top = box.y - 8;
+        const height = box.height + 16;
+        [-1, 1].forEach(function draw_edge(side) {
+          const x = cx + side * span;
+          ctx.fillStyle = rgba(COLOR_CORE, 0.8 * fade);
+          ctx.fillRect(x - 0.75, top, 1.5, height);
+          draw_sparkle(ctx, x, top + height / 2, 4.2, fade);
+        });
+      },
+    };
+  }
+
+  /**
+   * 11. 잉크 번짐: 한지에 먹물이 스며들듯 단어마다 빛이 안쪽에서 바깥으로 부드럽게 번집니다.
+   */
+  function plan_ink_bloom(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 160 + index * stagger;
+    });
+    const bloom_ms = 620;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "bloom",
+      camera_delay: 120,
+      draw: function draw_ink_bloom(ctx, elapsed) {
+        stage.groups.forEach(function draw_word_bloom(group, index) {
+          const age = elapsed - reveal_times[index];
+          if (age < 0 || age > bloom_ms) {
+            return;
+          }
+          const progress = ease_out_cubic(age / bloom_ms);
+          const fade = (1 - age / bloom_ms) * 0.42;
+          const box = stage.box(group);
+          const cx = box.x + box.width / 2;
+          const cy = box.y + box.height / 2;
+          const radius = Math.max(box.width, box.height) * (0.25 + progress * 0.6);
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+          grad.addColorStop(0, rgba(COLOR_WARM, fade));
+          grad.addColorStop(0.5, rgba(COLOR_GOLD, fade * 0.5));
+          grad.addColorStop(1, rgba(COLOR_GOLD, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+    };
+  }
+
+  /**
+   * 12. 빛 타자기: 작은 빛점이 단어 끝을 따라 이동하며 차례로 쓰이듯 나타납니다.
+   */
+  function plan_type_glow(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 140 + index * stagger;
+    });
+    const step_ms = Math.max(140, stagger * 1.1);
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "wipe",
+      camera_delay: 120,
+      draw: function draw_type_glow(ctx, elapsed) {
+        stage.groups.forEach(function draw_cursor(group, index) {
+          const age = elapsed - reveal_times[index];
+          if (age < 0 || age > step_ms) {
+            return;
+          }
+          const progress = clamp(age / step_ms, 0, 1);
+          const box = stage.box(group);
+          const x = stage.is_rtl ? box.x + box.width * (1 - progress) : box.x + box.width * progress;
+          const y = box.y + box.height * 0.55;
+          draw_sparkle(ctx, x, y, 4.8, 1 - progress * 0.35);
+          if (Math.random() < 0.4) {
+            stage.particles.push({
+              kind: "spark", x: x, y: y,
+              vx: random_between(-14, 14), vy: random_between(-24, -6),
+              born: elapsed, life: random_between(220, 380), size: random_between(0.7, 1.3),
+            });
+          }
+        });
+      },
+    };
+  }
+
+  /**
+   * 13. 금빛 종이조각: 작은 금색·하늘색 조각들이 가볍게 흩날리며 문장이 톡 떠오릅니다.
+   */
+  function plan_confetti_gold(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 180 + index * stagger;
+    });
+    const box = stage.box(stage.camera);
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height * 0.35;
+    const colors = [COLOR_GOLD, COLOR_WARM, COLOR_CYAN, COLOR_PINK];
+    for (let index = 0; index < 32; index += 1) {
+      const angle = random_between(-Math.PI * 0.85, -Math.PI * 0.15);
+      const speed = random_between(90, 220);
+      stage.particles.push({
+        kind: "confetti",
+        x: cx + random_between(-box.width * 0.35, box.width * 0.35),
+        y: cy + random_between(-20, 20),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        angle: random_between(0, Math.PI * 2),
+        spin: random_between(-5, 5),
+        color: colors[index % colors.length],
+        born: random_between(40, 280),
+        life: random_between(950, 1450),
+        size: random_between(2.6, 4.2),
+      });
+    }
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "pop",
+      camera_delay: 120,
+      draw: function draw_confetti_gold() {},
+    };
+  }
+
+  /**
+   * 14. 따뜻한 불씨: 아래에서 주황·금빛 불씨들이 위로 천천히 피어오르며 문장이 밝아집니다.
+   */
+  function plan_rising_sparks(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 200 + index * stagger;
+    });
+    const box = stage.box(stage.camera);
+    for (let index = 0; index < 34; index += 1) {
+      stage.particles.push({
+        kind: "spark",
+        x: box.x + random_between(-10, box.width + 10),
+        y: box.y + box.height + random_between(10, 56),
+        vx: random_between(-20, 20),
+        vy: random_between(-130, -65),
+        color: index % 2 === 0 ? COLOR_EMBER : COLOR_GOLD,
+        born: random_between(0, 620),
+        life: random_between(700, 1150),
+        size: random_between(1.2, 2.4),
+      });
+    }
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 140,
+      draw: function draw_rising_sparks() {},
+    };
+  }
+
+  /**
+   * 15. 프리즘 빛: 옅은 무지개빛 광선 한 줄기가 대각선으로 스치며 문장이 반짝 켜집니다.
+   */
+  function plan_prism_flash(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 200 + index * stagger;
+    });
+    const flash_ms = 1100;
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "glow",
+      camera_delay: 120,
+      draw: function draw_prism_flash(ctx, elapsed) {
+        if (elapsed > flash_ms) {
+          return;
+        }
+        const progress = ease_in_out(elapsed / flash_ms);
+        const fade = Math.sin((elapsed / flash_ms) * Math.PI) * 0.5;
+        const box = stage.box(stage.camera);
+        const x = stage.is_rtl
+          ? box.x + box.width + 40 - (box.width + 80) * progress
+          : box.x - 40 + (box.width + 80) * progress;
+        const cy = box.y + box.height / 2;
+        ctx.save();
+        ctx.translate(x, cy);
+        ctx.rotate(-0.32);
+        const grad = ctx.createLinearGradient(-34, 0, 34, 0);
+        grad.addColorStop(0, rgba(COLOR_CYAN, 0));
+        grad.addColorStop(0.25, rgba(COLOR_CYAN, fade));
+        grad.addColorStop(0.5, rgba(COLOR_CORE, fade * 1.1));
+        grad.addColorStop(0.75, rgba(COLOR_PINK, fade));
+        grad.addColorStop(1, rgba(COLOR_VIOLET, 0));
+        ctx.fillStyle = grad;
+        ctx.fillRect(-34, -(box.height + 50) / 2, 68, box.height + 50);
+        ctx.restore();
+      },
+    };
+  }
+
+  /**
+   * 16. 두근거림 빛: 문장 뒤의 은은한 후광이 심장 박동처럼 두 번 부드럽게 뛰며 선명해집니다.
+   */
+  function plan_heartbeat_glow(stage) {
+    const count = stage.groups.length;
+    const stagger = stagger_for(count, SENTENCE_SPREAD_MS, GROUP_STAGGER_MIN_MS, GROUP_STAGGER_MAX_MS);
+    const reveal_times = stage.groups.map(function reveal_time(group, index) {
+      return 180 + index * stagger;
+    });
+    const beats = [
+      { start: 60, duration: 420, scale: 0.85 },
+      { start: 460, duration: 540, scale: 1.1 },
+    ];
+    return {
+      reveal_times: reveal_times,
+      reveal_mode: "pop",
+      camera_delay: 120,
+      draw: function draw_heartbeat_glow(ctx, elapsed) {
+        const box = stage.box(stage.camera);
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const base_r = Math.max(box.width, box.height) * 0.55 + 20;
+        beats.forEach(function draw_beat(beat) {
+          const age = elapsed - beat.start;
+          if (age < 0 || age > beat.duration) {
+            return;
+          }
+          const pulse = Math.sin((age / beat.duration) * Math.PI);
+          const radius = base_r * (0.7 + pulse * 0.35 * beat.scale);
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+          grad.addColorStop(0, rgba(COLOR_PINK, 0.38 * pulse));
+          grad.addColorStop(0.55, rgba(COLOR_WARM, 0.22 * pulse));
+          grad.addColorStop(1, rgba(COLOR_GOLD, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+    };
+  }
+
   const PLANS = {};
   PLANS[STYLE_BURST] = plan_burst;
   PLANS[STYLE_SWEEP] = plan_sweep;
   PLANS[STYLE_RAIN] = plan_rain;
   PLANS[STYLE_CONSTELLATION] = plan_constellation;
+  PLANS[STYLE_METEOR] = plan_meteor;
+  PLANS[STYLE_AURORA_VEIL] = plan_aurora_veil;
+  PLANS[STYLE_HALO_RING] = plan_halo_ring;
+  PLANS[STYLE_FIREFLY] = plan_firefly;
+  PLANS[STYLE_RIPPLE] = plan_ripple;
+  PLANS[STYLE_PETAL_DRIFT] = plan_petal_drift;
+  PLANS[STYLE_MIST_CLEAR] = plan_mist_clear;
+  PLANS[STYLE_SNOW_SETTLE] = plan_snow_settle;
+  PLANS[STYLE_SPOTLIGHT] = plan_spotlight;
+  PLANS[STYLE_CENTER_UNFOLD] = plan_center_unfold;
+  PLANS[STYLE_INK_BLOOM] = plan_ink_bloom;
+  PLANS[STYLE_TYPE_GLOW] = plan_type_glow;
+  PLANS[STYLE_CONFETTI_GOLD] = plan_confetti_gold;
+  PLANS[STYLE_RISING_SPARKS] = plan_rising_sparks;
+  PLANS[STYLE_PRISM_FLASH] = plan_prism_flash;
+  PLANS[STYLE_HEARTBEAT_GLOW] = plan_heartbeat_glow;
+
+  /**
+   * 외부 효과 파일에서 새 별빛 효과를 등록할 때 씁니다.
+   */
+  root.register_sparkle_plan = function register_sparkle_plan(style_name, plan_maker) {
+    if (!style_name || typeof plan_maker !== "function") {
+      return;
+    }
+    PLANS[style_name] = plan_maker;
+    const key = style_name.toUpperCase();
+    root.SPARKLE_STYLES[key] = style_name;
+    if (root.SPARKLE_STYLE_LIST.indexOf(style_name) === -1) {
+      root.SPARKLE_STYLE_LIST.push(style_name);
+    }
+  };
+
+  // 외부 효과 파일이 함께 쓰는 그리기 도구와 상수입니다.
+  root.SPARKLE_UTILS = {
+    SENTENCE_SPREAD_MS: SENTENCE_SPREAD_MS,
+    GROUP_STAGGER_MIN_MS: GROUP_STAGGER_MIN_MS,
+    GROUP_STAGGER_MAX_MS: GROUP_STAGGER_MAX_MS,
+    COLORS: {
+      CORE: COLOR_CORE,
+      WARM: COLOR_WARM,
+      GOLD: COLOR_GOLD,
+      CYAN: COLOR_CYAN,
+      VIOLET: COLOR_VIOLET,
+      PINK: COLOR_PINK,
+      EMBER: COLOR_EMBER,
+      WHITE: COLOR_WHITE,
+    },
+    rgba: rgba,
+    random_between: random_between,
+    clamp: clamp,
+    ease_out_cubic: ease_out_cubic,
+    ease_in_out: ease_in_out,
+    stagger_for: stagger_for,
+    draw_dot: draw_dot,
+    draw_sparkle: draw_sparkle,
+  };
 
   /**
    * 모든 모양이 함께 쓰는 별가루를 움직이고 그립니다.
@@ -635,11 +1373,49 @@
         draw_sparkle(ctx, particle.x, particle.y, particle.size * (0.4 + twinkle), twinkle);
         continue;
       }
+      if (particle.kind === "orb") {
+        // 마찰 없이 일정하게 떠가는 빛알입니다. 은은하고 차분한 효과에 씁니다.
+        particle.x += (particle.vx + Math.sin(elapsed / 420 + (particle.phase || 0)) * (particle.sway || 0)) * FRAME_SECONDS;
+        particle.y += particle.vy * FRAME_SECONDS;
+        const orb_alpha = Math.sin(progress * Math.PI) * (particle.peak_alpha || 0.8);
+        draw_dot(ctx, particle.x, particle.y, particle.size, orb_alpha, particle.color);
+        continue;
+      }
+      if (particle.kind === "petal") {
+        particle.x += (particle.vx + Math.sin(elapsed / 260 + particle.phase) * 18) * FRAME_SECONDS;
+        particle.y += particle.vy * FRAME_SECONDS;
+        particle.angle += particle.spin * FRAME_SECONDS;
+        const alpha = Math.sin(progress * Math.PI) * 0.85;
+        ctx.save();
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(particle.angle);
+        ctx.fillStyle = rgba(particle.color || COLOR_PINK, alpha);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, particle.size * 1.6, particle.size * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      if (particle.kind === "confetti") {
+        particle.vx *= 0.985;
+        particle.vy += 45 * FRAME_SECONDS;
+        particle.x += particle.vx * FRAME_SECONDS;
+        particle.y += particle.vy * FRAME_SECONDS;
+        particle.angle += particle.spin * FRAME_SECONDS;
+        const alpha = progress < 0.7 ? 0.9 : 0.9 * (1 - (progress - 0.7) / 0.3);
+        ctx.save();
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(particle.angle);
+        ctx.fillStyle = rgba(particle.color || COLOR_GOLD, alpha);
+        ctx.fillRect(-particle.size, -particle.size * 0.55, particle.size * 2, particle.size * 1.1);
+        ctx.restore();
+        continue;
+      }
       particle.vx *= SPARK_FRICTION;
       particle.vy *= SPARK_FRICTION;
       particle.x += particle.vx * FRAME_SECONDS;
       particle.y += particle.vy * FRAME_SECONDS;
-      draw_dot(ctx, particle.x, particle.y, particle.size, 1 - progress);
+      draw_dot(ctx, particle.x, particle.y, particle.size, 1 - progress, particle.color);
     }
   }
 
@@ -713,6 +1489,7 @@
           groups: built.groups,
           anchor: options.burst_anchor || null,
           is_rtl: is_rtl,
+          width: view.width,
           height: view.height,
           particles: [],
           box: function box(target) {
