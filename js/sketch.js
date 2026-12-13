@@ -6,6 +6,7 @@
   const SPACE_MARKUP = "<div aria-hidden=\"true\" style=\"position: absolute; inset: -30%; pointer-events: none; transform: rotate(-34deg); z-index: 0; animation: 150s linear 0s infinite normal none running milkyWayRotate;\"><div style=\"position: absolute; top: 38%; left: -10%; right: -10%; height: 26%; border-radius: 9999px; background: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.16) 18%, rgba(96, 165, 250, 0.22) 38%, rgba(191, 219, 254, 0.22) 52%, rgba(147, 197, 253, 0.18) 68%, rgba(59, 130, 246, 0.15) 84%, transparent 100%); filter: blur(40px);\"></div><div style=\"position: absolute; top: 44%; left: 0%; right: 0%; height: 14%; border-radius: 9999px; background: linear-gradient(90deg, transparent 5%, rgba(191, 219, 254, 0.18) 28%, rgba(96, 165, 250, 0.24) 50%, rgba(147, 197, 253, 0.18) 72%, transparent 95%); filter: blur(24px);\"></div><div style=\"position: absolute; top: 42%; left: 12%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 48%; left: 16%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.6) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 45%; left: 21%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.7) 0px 0px 6px;\" data-stitch-orig-opacity=\"0.9\"></div><div style=\"position: absolute; top: 53%; left: 24%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(96, 165, 250); box-shadow: rgba(96, 165, 250, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 41%; left: 28%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(59, 130, 246); box-shadow: rgba(59, 130, 246, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 50%; left: 31%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.75) 0px 0px 7px;\" data-stitch-orig-opacity=\"0.95\"></div><div style=\"position: absolute; top: 46%; left: 35%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.6) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 55%; left: 38%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(96, 165, 250); box-shadow: rgba(96, 165, 250, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 43%; left: 42%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.7) 0px 0px 6px;\" data-stitch-orig-opacity=\"0.9\"></div><div style=\"position: absolute; top: 51%; left: 45%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(96, 165, 250); box-shadow: rgba(96, 165, 250, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.82\"></div><div style=\"position: absolute; top: 47%; left: 49%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.75) 0px 0px 7px;\" data-stitch-orig-opacity=\"0.95\"></div><div style=\"position: absolute; top: 56%; left: 52%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(59, 130, 246); box-shadow: rgba(59, 130, 246, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 40%; left: 55%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 49%; left: 58%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.7) 0px 0px 7px;\" data-stitch-orig-opacity=\"0.9\"></div><div style=\"position: absolute; top: 54%; left: 62%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(96, 165, 250); box-shadow: rgba(96, 165, 250, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.82\"></div><div style=\"position: absolute; top: 44%; left: 65%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.6) 0px 0px 5px;\" data-stitch-orig-opacity=\"0.88\"></div><div style=\"position: absolute; top: 52%; left: 69%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(96, 165, 250); box-shadow: rgba(96, 165, 250, 0.65) 0px 0px 6px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 46%; left: 73%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.5) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 57%; left: 76%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.6) 0px 0px 5px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 43%; left: 80%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(191, 219, 254); box-shadow: rgba(191, 219, 254, 0.65) 0px 0px 6px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 50%; left: 84%; width: 1px; height: 1px; border-radius: 9999px; background: rgb(59, 130, 246); box-shadow: rgba(59, 130, 246, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 47%; left: 88%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(147, 197, 253); box-shadow: rgba(147, 197, 253, 0.55) 0px 0px 4px;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 43%; left: 19%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.8) 0px 0px 9px;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 49%; left: 33%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.85) 0px 0px 10px;\" data-stitch-orig-opacity=\"0.85\"></div><div style=\"position: absolute; top: 42%; left: 47%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.78) 0px 0px 9px;\" data-stitch-orig-opacity=\"0.74\"></div><div style=\"position: absolute; top: 53%; left: 60%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.88) 0px 0px 11px;\" data-stitch-orig-opacity=\"0.88\"></div><div style=\"position: absolute; top: 45%; left: 71%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.78) 0px 0px 8px;\" data-stitch-orig-opacity=\"0.72\"></div><div style=\"position: absolute; top: 51%; left: 82%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.82) 0px 0px 9px;\" data-stitch-orig-opacity=\"0.82\"></div><div style=\"position: absolute; top: 47%; left: 14%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.8) 0px 0px 9px; animation: 4.2s ease-in-out 0.5s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.78\"></div><div style=\"position: absolute; top: 40%; left: 25%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.82) 0px 0px 10px; animation: 5.1s ease-in-out 1.4s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.82\"></div><div style=\"position: absolute; top: 54%; left: 39%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.78) 0px 0px 9px; animation: 3.8s ease-in-out 2.1s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.74\"></div><div style=\"position: absolute; top: 46%; left: 53%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.88) 0px 0px 12px; animation: 4.7s ease-in-out 0.9s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.86\"></div><div style=\"position: absolute; top: 41%; left: 66%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.8) 0px 0px 9px; animation: 5.4s ease-in-out 1.7s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.76\"></div><div style=\"position: absolute; top: 55%; left: 75%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.82) 0px 0px 10px; animation: 4s ease-in-out 0.3s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.8\"></div><div style=\"position: absolute; top: 44%; left: 86%; width: 1.5px; height: 1.5px; border-radius: 9999px; background: rgb(253, 230, 138); box-shadow: rgba(253, 230, 138, 0.78) 0px 0px 8px; animation: 4.9s ease-in-out 2.4s infinite normal none running twinkle;\" data-stitch-orig-opacity=\"0.72\"></div></div><div aria-hidden=\"true\" style=\"position: absolute; inset: -10%; pointer-events: none; background: radial-gradient(75% 50% at 22% 18%, rgba(99, 82, 168, 0.12) 0%, rgba(67, 56, 130, 0.09) 45%, transparent 75%), radial-gradient(65% 45% at 78% 28%, rgba(108, 86, 175, 0.1) 0%, rgba(125, 211, 252, 0.1) 42%, transparent 72%), radial-gradient(80% 50% at 50% 62%, rgba(115, 92, 178, 0.08) 0%, rgba(68, 55, 126, 0.06) 45%, transparent 78%); filter: blur(48px);\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: -6%; left: 10%; right: 10%; height: 48%; pointer-events: none; background: linear-gradient(125deg, transparent 15%, rgba(99, 82, 168, 0.1) 36%, rgba(115, 92, 178, 0.08) 54%, rgba(108, 86, 175, 0.05) 70%, transparent 90%); filter: blur(54px); transform: rotate(-6deg);\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: 7%; right: 14%; width: 140px; height: 140px; pointer-events: none; border-radius: 9999px; background: radial-gradient(circle, rgba(220, 230, 253, 0.24) 0%, rgba(189, 199, 220, 0.1) 45%, transparent 74%); filter: blur(20px); animation: 6.5s ease-in-out 0s infinite normal none running moonHaloBreathe65;\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: 10%; right: 18%; width: 34px; height: 34px; pointer-events: none; border-radius: 9999px; box-shadow: rgba(235, 242, 255, 0.56) -8px 4px 0px 0px inset; filter: drop-shadow(rgba(220, 230, 253, 0.42) 0px 0px 16px); transform: rotate(-18deg); animation: 6.5s ease-in-out 0s infinite normal none running moonBreathe65; opacity: 0.9;\"></div><div aria-hidden=\"true\" class=\"twinkle-star\" style=\"top: 9.2%; right: 20.5%; width: 2.5px; height: 2.5px; background-color: rgb(245, 194, 107); box-shadow: rgba(245, 194, 107, 0.9) 0px 0px 8px; --twinkle-dur: 3.4s; --twinkle-delay: 0.2s;\"></div><div aria-hidden=\"true\" class=\"twinkle-star\" style=\"top: 13.4%; right: 17.6%; width: 2px; height: 2px; background-color: #e2e8f0; box-shadow: 0 0 7px rgba(226, 232, 240, 0.9); --twinkle-dur: 4.3s; --twinkle-delay: 1.1s;\"></div><div aria-hidden=\"true\" class=\"twinkle-star\" style=\"top: 10.8%; right: 15.2%; width: 2px; height: 2px; background-color: #f5c26b; box-shadow: 0 0 7px rgba(245, 194, 107, 0.85); --twinkle-dur: 5.1s; --twinkle-delay: 2.0s;\"></div>\n<div class=\"ambient-particle w-2.5 h-2.5 bg-primary/70\" style=\"top: 14%; left: 16%; --dur: 6.5s; --delay: 0s;\"></div>\n<div class=\"ambient-particle w-2 h-2 bg-tertiary/80\" style=\"top: 26%; left: 78%; --dur: 8s; --delay: 1.2s;\"></div>\n<div class=\"ambient-particle w-3.5 h-3.5 bg-secondary/55\" style=\"top: 48%; left: 10%; --dur: 7.5s; --delay: 2.1s;\"></div>\n<div class=\"ambient-particle w-2 h-2 bg-primary-container/70\" style=\"top: 62%; left: 86%; --dur: 6.8s; --delay: 0.7s;\"></div>\n<div class=\"ambient-particle w-2.5 h-2.5 bg-tertiary-fixed-dim/70\" style=\"top: 76%; left: 24%; --dur: 9s; --delay: 1.8s;\"></div>\n<div class=\"twinkle-star\" style=\"top: 12%; left: 64%; width: 3px; height: 3px; background-color: #e2e8f0; box-shadow: 0 0 10px rgba(226, 232, 240, 0.75); --twinkle-dur: 4.6s; --twinkle-delay: 1.1s;\"></div><div class=\"twinkle-star\" style=\"top: 23%; left: 90%; width: 4px; height: 4px; background-color: #f5c26b; box-shadow: 0 0 12px rgba(245, 194, 107, 0.85); --twinkle-dur: 5.2s; --twinkle-delay: 0.7s;\"></div><div class=\"twinkle-star\" style=\"top: 37%; left: 56%; width: 2px; height: 2px; background-color: #f5c26b; box-shadow: 0 0 8px rgba(245, 194, 107, 0.8); --twinkle-dur: 3.2s; --twinkle-delay: 0.4s;\"></div><div class=\"twinkle-star\" style=\"top: 53%; left: 22%; width: 4px; height: 4px; background-color: #f5c26b; box-shadow: 0 0 12px rgba(245, 194, 107, 0.8); --twinkle-dur: 5.5s; --twinkle-delay: 1.4s;\"></div><div class=\"twinkle-star\" style=\"top: 67%; left: 38%; width: 3px; height: 3px; background-color: #f5c26b; box-shadow: 0 0 10px rgba(245, 194, 107, 0.8); --twinkle-dur: 4.4s; --twinkle-delay: 2.1s;\"></div><div class=\"twinkle-star\" style=\"top: 81%; left: 14%; width: 3px; height: 3px; background-color: #e2e8f0; box-shadow: 0 0 9px rgba(226, 232, 240, 0.75); --twinkle-dur: 4.8s; --twinkle-delay: 1.6s;\"></div><div class=\"twinkle-star\" style=\"top: 90%; left: 76%; width: 2px; height: 2px; background-color: rgb(226, 232, 240); box-shadow: rgba(226, 232, 240, 0.7) 0px 0px 7px; --twinkle-dur: 3.5s; --twinkle-delay: 1.2s;\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: 18%; left: -8%; width: 58%; height: 84px; border-radius: 9999px; background: radial-gradient(at 45% 55%, rgba(62, 68, 92, 0.48) 0%, rgba(28, 34, 56, 0.32) 55%, transparent 80%); box-shadow: rgba(220, 230, 253, 0.18) 0px 2px 10px inset, rgba(220, 230, 253, 0.12) 0px -1px 8px; filter: blur(28px); pointer-events: none;\" data-stitch-orig-opacity=\"0.45\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: 34%; right: -10%; width: 62%; height: 96px; border-radius: 9999px; background: radial-gradient(at 55% 50%, rgba(62, 68, 92, 0.46) 0%, rgba(28, 34, 56, 0.3) 58%, transparent 82%); box-shadow: rgba(220, 230, 253, 0.2) 0px 2px 12px inset, rgba(220, 230, 253, 0.14) 0px -1px 10px; filter: blur(30px); pointer-events: none;\" data-stitch-orig-opacity=\"0.45\"></div><div aria-hidden=\"true\" style=\"position: absolute; top: 46%; left: 12%; width: 72%; height: 76px; border-radius: 9999px; background: radial-gradient(rgba(30, 36, 58, 0.5) 0%, rgba(62, 68, 92, 0.32) 52%, transparent 80%); box-shadow: rgba(220, 230, 253, 0.16) 0px 2px 10px inset, rgba(220, 230, 253, 0.1) 0px -1px 8px; filter: blur(28px); pointer-events: none;\" data-stitch-orig-opacity=\"0.45\"></div><div aria-hidden=\"true\" class=\"shooting-star\" style=\"position: absolute; top: 14%; left: 48%; width: 114px; height: 1.5px; border-radius: 9999px; background: linear-gradient(90deg, rgb(255, 255, 255) 0%, rgb(147, 197, 253) 24%, rgb(96, 165, 250) 52%, rgba(59, 130, 246, 0.55) 78%, transparent 100%); box-shadow: rgba(147, 197, 253, 0.85) 0px 0px 14px, rgba(59, 130, 246, 0.65) 0px 0px 24px; filter: drop-shadow(rgba(96, 165, 250, 0.75) 0px 0px 8px); transform: rotate(-28deg); animation: 4.5s ease-in-out 0.4s infinite normal none running shootingStar; pointer-events: none;\" data-stitch-orig-opacity=\"0\"></div><div aria-hidden=\"true\" class=\"shooting-star\" style=\"position: absolute; top: 27%; left: 26%; width: 96px; height: 1.5px; border-radius: 9999px; background: linear-gradient(90deg, rgb(255, 255, 255) 0%, rgb(253, 230, 138) 26%, rgba(245, 194, 107, 0.85) 56%, rgba(245, 194, 107, 0.35) 82%, transparent 100%); box-shadow: rgba(253, 230, 138, 0.85) 0px 0px 14px, rgba(245, 194, 107, 0.65) 0px 0px 24px; filter: drop-shadow(rgba(245, 194, 107, 0.75) 0px 0px 8px); transform: rotate(-28deg); animation: 5.5s ease-in-out 2s infinite normal none running shootingStar; pointer-events: none;\" data-stitch-orig-opacity=\"0\"></div><div aria-hidden=\"true\" class=\"shooting-star\" style=\"position: absolute; top: 36%; left: 74%; width: 87px; height: 1px; border-radius: 9999px; background: linear-gradient(90deg, rgb(255, 255, 255) 0%, rgb(147, 197, 253) 24%, rgb(96, 165, 250) 52%, rgba(59, 130, 246, 0.55) 78%, transparent 100%); box-shadow: rgba(147, 197, 253, 0.85) 0px 0px 12px, rgba(59, 130, 246, 0.65) 0px 0px 22px; filter: drop-shadow(rgba(96, 165, 250, 0.75) 0px 0px 7px); transform: rotate(-28deg); animation: 6.5s ease-in-out 3.6s infinite normal none running shootingStar; pointer-events: none;\" data-stitch-orig-opacity=\"0\"></div><div class=\"sketch_space_cluster\" aria-hidden=\"true\"><div aria-hidden=\"true\" style=\"position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); width: 256px; height: 30px; border-radius: 9999px; background: radial-gradient(rgba(4, 7, 16, 0.85) 0%, rgba(8, 13, 30, 0.55) 50%, transparent 78%); filter: blur(10px); pointer-events: none; z-index: 0;\"></div><div class=\"sketch_space_cluster_inner\" style=\"width: 240px; height: 130px; position: relative; overflow: hidden; z-index: 1;\"><div aria-hidden=\"true\" style=\"position: absolute; inset: 0px; pointer-events: none; z-index: 5;\"><div style=\"position: absolute; top: 24%; left: 22%; width: 4px; height: 4px; border-radius: 9999px; background: rgb(245, 194, 107); opacity: 0.85; box-shadow: rgba(245, 194, 107, 0.85) 0px 0px 10px 2px; animation: 5.2s ease-in-out 0s infinite normal none running floatParticle, 3.1s ease-in-out 0.2s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 48%; left: 74%; width: 3px; height: 3px; border-radius: 9999px; background: rgb(125, 211, 252); opacity: 0.75; box-shadow: rgba(125, 211, 252, 0.8) 0px 0px 8px 2px; animation: 6.4s ease-in-out 1.1s infinite normal none running floatParticle, 3.8s ease-in-out 0.9s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 66%; left: 32%; width: 5px; height: 5px; border-radius: 9999px; background: rgb(147, 197, 253); opacity: 0.9; box-shadow: rgba(147, 197, 253, 0.85) 0px 0px 12px 3px; animation: 7.1s ease-in-out 0.5s infinite normal none running floatParticle, 4.2s ease-in-out 1.5s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 34%; left: 54%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: rgb(245, 194, 107); opacity: 0.7; box-shadow: rgba(245, 194, 107, 0.8) 0px 0px 7px 1px; animation: 4.8s ease-in-out 1.8s infinite normal none running floatParticle, 2.9s ease-in-out 0.4s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 72%; left: 62%; width: 3.5px; height: 3.5px; border-radius: 9999px; background: rgb(96, 165, 250); opacity: 0.8; box-shadow: rgba(96, 165, 250, 0.8) 0px 0px 9px 2px; animation: 5.9s ease-in-out 2.3s infinite normal none running floatParticle, 3.5s ease-in-out 1.2s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 55%; left: 18%; width: 2px; height: 2px; border-radius: 9999px; background: rgb(125, 211, 252); opacity: 0.65; box-shadow: rgba(125, 211, 252, 0.75) 0px 0px 6px 1px; animation: 6.8s ease-in-out 0.8s infinite normal none running floatParticle, 4.5s ease-in-out 2.1s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 28%; left: 80%; width: 3px; height: 3px; border-radius: 9999px; background: rgb(245, 194, 107); opacity: 0.75; box-shadow: rgba(245, 194, 107, 0.8) 0px 0px 8px 2px; animation: 5.5s ease-in-out 1.4s infinite normal none running floatParticle, 3.3s ease-in-out 0.7s infinite normal none running twinkle;\"></div><div style=\"position: absolute; top: 42%; left: 42%; width: 4px; height: 4px; border-radius: 9999px; background: rgb(147, 197, 253); opacity: 0.6; box-shadow: rgba(147, 197, 253, 0.75) 0px 0px 11px 2px; animation: 7.6s ease-in-out 2.7s infinite normal none running floatParticle, 4s ease-in-out 1.9s infinite normal none running twinkle;\"></div></div></div><div aria-hidden=\"true\" style=\"position: absolute; inset: -24px -52px -18px; pointer-events: none; z-index: 6;\"><div style=\"position: absolute; top: 22%; left: 10%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: #f5c26b; box-shadow: 0 0 8px rgba(245, 194, 107, 0.9); animation: twinkle 3.3s ease-in-out 0.1s infinite, floatParticle 6.2s ease-in-out 0.3s infinite;\"></div><div style=\"position: absolute; top: 38%; left: 4%; width: 2px; height: 2px; border-radius: 9999px; background: #e2e8f0; box-shadow: 0 0 7px rgba(226, 232, 240, 0.85); animation: twinkle 4.1s ease-in-out 0.9s infinite, floatParticle 7.0s ease-in-out 1.1s infinite;\"></div><div style=\"position: absolute; top: 64%; left: 7%; width: 3px; height: 3px; border-radius: 9999px; background: #7dd3fc; box-shadow: 0 0 9px rgba(125, 211, 252, 0.85); animation: twinkle 3.7s ease-in-out 1.5s infinite, floatParticle 6.5s ease-in-out 0.4s infinite;\"></div><div style=\"position: absolute; bottom: 8%; left: 16%; width: 2px; height: 2px; border-radius: 9999px; background: #f5c26b; box-shadow: 0 0 7px rgba(245, 194, 107, 0.85); animation: twinkle 3.5s ease-in-out 0.6s infinite, floatParticle 5.8s ease-in-out 1.8s infinite;\"></div><div style=\"position: absolute; top: 18%; right: 12%; width: 2px; height: 2px; border-radius: 9999px; background: #7dd3fc; box-shadow: 0 0 7px rgba(125, 211, 252, 0.85); animation: twinkle 4.3s ease-in-out 0.4s infinite, floatParticle 6.8s ease-in-out 0.7s infinite;\"></div><div style=\"position: absolute; top: 44%; right: 5%; width: 3px; height: 3px; border-radius: 9999px; background: #f5c26b; box-shadow: 0 0 9px rgba(245, 194, 107, 0.9); animation: twinkle 3.2s ease-in-out 1.2s infinite, floatParticle 6.0s ease-in-out 1.4s infinite;\"></div><div style=\"position: absolute; top: 70%; right: 8%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: #e2e8f0; box-shadow: 0 0 8px rgba(226, 232, 240, 0.85); animation: twinkle 3.9s ease-in-out 0.8s infinite, floatParticle 7.2s ease-in-out 0.2s infinite;\"></div><div style=\"position: absolute; bottom: 6%; right: 18%; width: 2px; height: 2px; border-radius: 9999px; background: #7dd3fc; box-shadow: 0 0 7px rgba(125, 211, 252, 0.8); animation: twinkle 4.5s ease-in-out 1.7s infinite, floatParticle 6.4s ease-in-out 1.0s infinite;\"></div><div style=\"position: absolute; top: 8%; left: 26%; width: 2px; height: 2px; border-radius: 9999px; background: #e2e8f0; box-shadow: 0 0 6px rgba(226, 232, 240, 0.8); animation: twinkle 3.6s ease-in-out 2.0s infinite;\"></div><div style=\"position: absolute; top: 10%; right: 26%; width: 2.5px; height: 2.5px; border-radius: 9999px; background: #f5c26b; box-shadow: 0 0 8px rgba(245, 194, 107, 0.85); animation: twinkle 3.4s ease-in-out 1.3s infinite;\"></div></div></div>";
   let has_built_space = false;
   // 시험용 기쁨 캐릭터 크기(px)와 기본 이미지 경로입니다.
+  // 물방울 안 캐릭터 한 변 길이(px)입니다. 비눗방울도 이 크기에 맞춥니다.
   const FLOAT_JOY_SIZE_PX = 40;
   const FLOAT_JOY_SRC = "images/faces/joy/open_laugh.jpg";
   // 화면 가장자리·하단 별빛 무리를 피해 떠다니는 범위입니다(%).
@@ -46,7 +47,8 @@
   // 보이는 레이어 인덱스(0/1). 전환 때마다 서로 바꿉니다.
   let float_joy_visible_layer = 0;
   let float_joy_is_pose_fading = false;
-  // 원본 JPG → 배경을 지운 data URL 캐시입니다.
+  // 원본 JPG → 배경을 지운 data URL 캐시입니다. 버전을 바꾸면 예전(다리 잘림) 캐시를 버립니다.
+  const FLOAT_JOY_POSE_CACHE_VERSION = "legfix2";
   const float_joy_pose_transparent_cache = {};
   let shooting_star_nodes = [];
   // 비눗방울 테두리: 가는 구간 1~2개가 원을 따라 이동하고, 양끝은 4단 테이퍼로 잇습니다.
@@ -191,21 +193,30 @@
   /**
    * 픽셀이 아우라 배경(어두운 밤하늘·보라 기운·가장자리 반짝이)처럼 보이는지 확인합니다.
    */
+  /**
+   * 캐릭터 몸·팔·다리(노랑) 또는 볼(분홍) 픽셀인지 확인합니다.
+   * 다리는 몸보다 살짝 어두울 수 있어 기준을 조금 넉넉히 둡니다.
+   */
+  function is_float_joy_character_pixel(r, g, b) {
+    // 발·다리 끝은 그림자 때문에 더 어두울 수 있어 기준을 넉넉히 둡니다.
+    const is_yellow_body = r > 110 && g > 75 && r + g > b * 1.35 && r + 12 >= b;
+    const is_pink_blush = r > 150 && g > 80 && b > 80 && r > g + 10;
+    return is_yellow_body || is_pink_blush;
+  }
+
   function is_float_joy_background_pixel(r, g, b) {
     const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const is_yellow_body = r > 145 && g > 105 && r + g > b * 1.85;
-    const is_pink_blush = r > 170 && g > 90 && b > 90 && r > g + 15;
-    if (is_yellow_body || is_pink_blush) {
+    if (is_float_joy_character_pixel(r, g, b)) {
       return false;
     }
     // 어두운 배경, 남색·보라 기운, 가장자리의 차가운 반짝이입니다.
-    if (luma < 72) {
+    if (luma < 58) {
       return true;
     }
-    if (b >= r - 8 && b >= g - 8 && luma < 140) {
+    if (b >= r + 6 && b >= g + 4 && luma < 130) {
       return true;
     }
-    if (luma > 150 && Math.abs(r - g) < 35 && Math.abs(g - b) < 45 && !is_yellow_body) {
+    if (luma > 165 && Math.abs(r - g) < 30 && Math.abs(g - b) < 40) {
       return true;
     }
     return false;
@@ -216,7 +227,8 @@
    * 눈·입처럼 캐릭터 안의 어두운 부분은 남겨 둡니다.
    */
   function make_pose_background_transparent(original_src, on_done) {
-    const cache_key = normalize_pose_src(original_src) || original_src;
+    const pose_path = normalize_pose_src(original_src) || original_src;
+    const cache_key = FLOAT_JOY_POSE_CACHE_VERSION + "|" + pose_path;
     if (float_joy_pose_transparent_cache[cache_key]) {
       on_done(float_joy_pose_transparent_cache[cache_key]);
       return;
@@ -296,12 +308,7 @@
               if (pixels[n_offset + 3] === 0) {
                 continue;
               }
-              const nr = pixels[n_offset];
-              const ng = pixels[n_offset + 1];
-              const nb = pixels[n_offset + 2];
-              const is_yellow = nr > 145 && ng > 105 && nr + ng > nb * 1.85;
-              const is_pink = nr > 170 && ng > 90 && nb > 90 && nr > ng + 15;
-              if (is_yellow || is_pink) {
+              if (is_float_joy_character_pixel(pixels[n_offset], pixels[n_offset + 1], pixels[n_offset + 2])) {
                 return true;
               }
             }
@@ -320,26 +327,26 @@
             const g = pixels[offset + 1];
             const b = pixels[offset + 2];
             const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            const is_yellow_body = r > 145 && g > 105 && r + g > b * 1.85;
-            const is_pink_blush = r > 170 && g > 90 && b > 90 && r > g + 15;
-            if (is_yellow_body || is_pink_blush) {
+            if (is_float_joy_character_pixel(r, g, b)) {
               continue;
             }
-            // 캐릭터에 붙은 어두운 눈·입은 남깁니다.
-            if (luma < 95 && has_character_neighbor(x, y)) {
+            // 캐릭터에 붙은 눈·입·발 그림자는 남깁니다.
+            if (has_character_neighbor(x, y)) {
               continue;
             }
-            if (is_float_joy_background_pixel(r, g, b)) {
+            if (is_float_joy_background_pixel(r, g, b) || luma < 95) {
               pixels[offset + 3] = 0;
             }
           }
         }
 
-        // 주변에 떠 있는 작은 별·반짝이는 떼어 내고, 가장 큰 덩어리(캐릭터)만 남깁니다.
-        keep_largest_opaque_blob(pixels, width, height);
-
+        // 아주 작은 별·반짝이만 지웁니다. 다리처럼 떨어진 큰 조각은 남깁니다.
+        remove_tiny_sparkle_blobs(pixels, width, height);
         ctx.putImageData(image_data, 0, 0);
-        const transparent_src = canvas.toDataURL("image/png");
+
+        // 투명 여백을 잘라 캐릭터(다리 포함)가 작은 화면에서도 더 크게 보이게 합니다.
+        const cropped = crop_transparent_pose_canvas(canvas, 6);
+        const transparent_src = (cropped || canvas).toDataURL("image/png");
         float_joy_pose_transparent_cache[cache_key] = transparent_src;
         on_done(transparent_src);
       } catch (error) {
@@ -355,14 +362,81 @@
   }
 
   /**
-   * 불투명 픽셀 중 가장 큰 덩어리만 남기고, 따로 떨어진 별·점들은 지웁니다.
-   * 비유하면 본체인 큰 섬만 남기고, 주변에 뜬 작은 섬(별)을 치우는 것입니다.
+   * 투명 픽셀 여백을 잘라, 캐릭터가 표시 칸을 더 꽉 채우게 합니다.
+   * 폰처럼 작은 화면에서 다리가 점처럼 작아지는 것을 줄입니다.
    */
-  function keep_largest_opaque_blob(pixels, width, height) {
+  function crop_transparent_pose_canvas(source_canvas, pad_px) {
+    try {
+      const width = source_canvas.width;
+      const height = source_canvas.height;
+      const ctx = source_canvas.getContext("2d");
+      if (!ctx || width < 2 || height < 2) {
+        return null;
+      }
+      const pixels = ctx.getImageData(0, 0, width, height).data;
+      let min_x = width;
+      let min_y = height;
+      let max_x = -1;
+      let max_y = -1;
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          if (pixels[(y * width + x) * 4 + 3] < 8) {
+            continue;
+          }
+          if (x < min_x) {
+            min_x = x;
+          }
+          if (y < min_y) {
+            min_y = y;
+          }
+          if (x > max_x) {
+            max_x = x;
+          }
+          if (y > max_y) {
+            max_y = y;
+          }
+        }
+      }
+      if (max_x < min_x || max_y < min_y) {
+        return null;
+      }
+      const pad = Math.max(0, pad_px || 0);
+      const crop_x = Math.max(0, min_x - pad);
+      const crop_y = Math.max(0, min_y - pad);
+      const crop_w = Math.min(width - crop_x, max_x - min_x + 1 + pad * 2);
+      const crop_h = Math.min(height - crop_y, max_y - min_y + 1 + pad * 2);
+      if (crop_w < 4 || crop_h < 4) {
+        return null;
+      }
+      // 정사각에 가깝게 맞춰, contain 시 위아래로 다리가 밀리지 않게 합니다.
+      const side = Math.max(crop_w, crop_h);
+      const out = document.createElement("canvas");
+      out.width = side;
+      out.height = side;
+      const out_ctx = out.getContext("2d");
+      if (!out_ctx) {
+        return null;
+      }
+      const draw_x = Math.floor((side - crop_w) / 2);
+      const draw_y = Math.floor((side - crop_h) / 2);
+      out_ctx.clearRect(0, 0, side, side);
+      out_ctx.drawImage(source_canvas, crop_x, crop_y, crop_w, crop_h, draw_x, draw_y, crop_w, crop_h);
+      return out;
+    } catch (error) {
+      console.error("캐릭터 여백을 자르지 못했습니다. 원본 투명 그림을 씁니다.", error);
+      return null;
+    }
+  }
+
+  /**
+   * 아주 작은 덩어리(별·반짝이)만 지웁니다.
+   * 다리·발처럼 몸과 살짝 떨어진 큰 조각은 남깁니다.
+   */
+  function remove_tiny_sparkle_blobs(pixels, width, height) {
     const pixel_count = width * height;
+    // 이미지 크기에 비례한 최소 크기. 이보다 작으면 별로 보고 지웁니다.
+    const min_keep = Math.max(60, Math.floor(pixel_count * 0.0012));
     const visited = new Uint8Array(pixel_count);
-    let best_cells = null;
-    let best_count = 0;
 
     for (let start = 0; start < pixel_count; start += 1) {
       if (visited[start] || pixels[start * 4 + 3] === 0) {
@@ -378,44 +452,31 @@
         cells.push(index);
         const x = index % width;
         const y = (index - x) / width;
-        const neighbors = [];
-        if (x > 0) {
-          neighbors.push(index - 1);
-        }
-        if (x < width - 1) {
-          neighbors.push(index + 1);
-        }
-        if (y > 0) {
-          neighbors.push(index - width);
-        }
-        if (y < height - 1) {
-          neighbors.push(index + width);
-        }
-        for (let n = 0; n < neighbors.length; n += 1) {
-          const next = neighbors[n];
-          if (visited[next] || pixels[next * 4 + 3] === 0) {
-            continue;
+        // 대각선까지 이어 다리·발목의 얇은 연결을 지킵니다.
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dy === 0) {
+              continue;
+            }
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+              continue;
+            }
+            const next = ny * width + nx;
+            if (visited[next] || pixels[next * 4 + 3] === 0) {
+              continue;
+            }
+            visited[next] = 1;
+            queue.push(next);
           }
-          visited[next] = 1;
-          queue.push(next);
         }
       }
-      if (cells.length > best_count) {
-        best_count = cells.length;
-        best_cells = cells;
+      if (cells.length >= min_keep) {
+        continue;
       }
-    }
-
-    if (!best_cells) {
-      return;
-    }
-    const keep = new Uint8Array(pixel_count);
-    for (let i = 0; i < best_cells.length; i += 1) {
-      keep[best_cells[i]] = 1;
-    }
-    for (let i = 0; i < pixel_count; i += 1) {
-      if (!keep[i]) {
-        pixels[i * 4 + 3] = 0;
+      for (let i = 0; i < cells.length; i += 1) {
+        pixels[cells[i] * 4 + 3] = 0;
       }
     }
   }
@@ -926,7 +987,7 @@
   }
 
   /**
-   * 시험용 기쁨 캐릭터를 40px로 두고, 끊김 없이 떠다니는 루프를 시작합니다.
+   * 시험용 기쁨 캐릭터를 두고, 끊김 없이 떠다니는 루프를 시작합니다.
    */
   function place_float_joy() {
     try {

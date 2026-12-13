@@ -1044,10 +1044,10 @@
   }
 
   /**
-   * 스케치에서 곡이 한 번이라도 시작됐으면 음파 띠를 보여 줍니다.
+   * 하단 음파는 사용하지 않습니다. 항상 숨깁니다.
    */
   function should_show_wave() {
-    return is_sketch_screen() && current_index >= 0 && Boolean(audio.src);
+    return false;
   }
 
   /**
@@ -1637,7 +1637,8 @@
    * 곡 파일에서 음 높낮이를 한 번 읽어 둡니다. 재생은 기다리지 않습니다.
    */
   function load_wave(file) {
-    if (!file) {
+    // 하단 음파를 쓰지 않으므로 파형 파일을 읽지 않습니다.
+    if (!file || !should_show_wave()) {
       return;
     }
     wave_file = file;
