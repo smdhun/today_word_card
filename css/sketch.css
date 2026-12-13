@@ -296,13 +296,13 @@
   will-change: top, left, transform;
 }
 
-/* 비눗방울 테두리는 캐릭터 칸(40px)보다 살짝 크게 맞춰, 캐릭터가 방울 안에 들어가게 합니다. */
+/* 비눗방울 테두리는 캐릭터 칸(40px)보다 아주 조금만 더 크게 맞춥니다. */
 .sketch_float_joy_rim {
   position: absolute;
-  inset: -6px;
+  inset: -9px;
   z-index: 2;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
+  width: calc(100% + 18px);
+  height: calc(100% + 18px);
   margin: 0;
   overflow: visible;
   pointer-events: none;
