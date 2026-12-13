@@ -63,6 +63,8 @@
   min-height: 0;
   overflow: hidden;
   border-radius: 0;
+  /* 자식 레이어(우주/캐릭터/음파) 순서가 섞이지 않게 가둡니다. */
+  isolation: isolate;
   background:
     radial-gradient(circle at 18% 15%, rgba(245, 194, 107, 0.12) 0%, transparent 42%),
     radial-gradient(circle at 82% 22%, rgba(220, 230, 253, 0.14) 0%, transparent 45%),
@@ -115,26 +117,34 @@
   }
 }
 
+/* 유성은 끝까지 같은 속도로 지나가며, 사라지는 동안에도 계속 움직입니다. */
 @keyframes shootingStar {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) rotate(-28deg) scaleX(0.4);
+    transform: translate3d(0, 0, 0) rotate(-28deg) scaleX(0.35);
   }
 
-  12% {
-    opacity: 0.9;
-    transform: translate3d(-36px, 19px, 0) rotate(-28deg) scaleX(1);
+  6% {
+    opacity: 0.95;
+    transform: translate3d(-22px, 12px, 0) rotate(-28deg) scaleX(1);
   }
 
-  32% {
+  /* 투명해지는 순간에도 위치를 더 옮겨, 끝에서 멈추는 느낌이 나지 않게 합니다. */
+  24% {
     opacity: 0;
-    transform: translate3d(-110px, 58px, 0) rotate(-28deg) scaleX(0.7);
+    transform: translate3d(-140px, 74px, 0) rotate(-28deg) scaleX(0.5);
   }
 
   100% {
     opacity: 0;
-    transform: translate3d(-110px, 58px, 0) rotate(-28deg) scaleX(0.7);
+    transform: translate3d(-140px, 74px, 0) rotate(-28deg) scaleX(0.5);
   }
+}
+
+/* 인라인 스타일의 ease-in-out을 덮어, 유성이 감속하지 않고 일정 속도로 흐르게 합니다. */
+.sketch_space_bg .shooting-star {
+  z-index: 0;
+  animation-timing-function: linear !important;
 }
 
 .sketch_space_bg .ambient-particle {
@@ -199,6 +209,213 @@
   background-color: rgba(189, 199, 220, 0.7);
 }
 
+/* 큰 이동은 JS가 매 프레임 이어 주고, 껍질은 비눗방울처럼 눈에 띄게 울렁입니다. */
+@keyframes sketchJoyBob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0) rotate(-1deg);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) translateY(-2px) rotate(1deg);
+  }
+}
+
+/* 바깥 유리막(비눗방울)만 찌그러집니다. 금빛도 아주 미세하게 숨 쉬듯 밝아집니다. */
+@keyframes sketchJoyBubbleRim {
+  0%,
+  100% {
+    transform: scale(1.04, 0.95);
+    opacity: 0.92;
+    filter:
+      drop-shadow(0 0 0.6px rgba(255, 236, 190, 0.5))
+      drop-shadow(0 0 2.2px rgba(245, 194, 107, 0.24))
+      drop-shadow(0 0 5px rgba(212, 160, 70, 0.1));
+  }
+
+  35% {
+    transform: scale(0.94, 1.07);
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 0.8px rgba(255, 240, 200, 0.65))
+      drop-shadow(0 0 2.6px rgba(245, 194, 107, 0.34))
+      drop-shadow(0 0 6px rgba(212, 160, 70, 0.16));
+  }
+
+  70% {
+    transform: scale(1.07, 0.93);
+    opacity: 0.9;
+    filter:
+      drop-shadow(0 0 0.5px rgba(255, 236, 190, 0.45))
+      drop-shadow(0 0 2px rgba(245, 194, 107, 0.2))
+      drop-shadow(0 0 4.5px rgba(212, 160, 70, 0.09));
+  }
+}
+
+
+/* 좌상단 작은 범위에서만 천천히 움직입니다. 투명도는 클래스로 따로 페이드합니다. */
+@keyframes sketchJoyBubbleShine {
+  0%,
+  100% {
+    top: 2%;
+    left: 4%;
+    transform: scale(1, 1);
+  }
+
+  40% {
+    top: 5%;
+    left: 11%;
+    transform: scale(1.06, 0.9);
+  }
+
+  75% {
+    top: 8%;
+    left: 5%;
+    transform: scale(0.92, 1.08);
+  }
+}
+
+.sketch_float_joy_wrap {
+  position: absolute;
+  top: 40%;
+  left: 55%;
+  /* 혜성·별보다 항상 앞에 두어, 만나도 캐릭터가 맨 앞에 보이게 합니다. */
+  z-index: 20;
+  display: none;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%);
+  /* bob만 여기에 둡니다. 방울 찌그러짐은 SVG 테두리의 transform을 씁니다. */
+  animation: sketchJoyBob 9s ease-in-out infinite;
+  will-change: top, left, transform;
+}
+
+/* 기본 테두리와, 얇아지는 한 지점(이동)입니다. 안은 비워 스케치 우주가 비칩니다. */
+.sketch_float_joy_rim {
+  position: absolute;
+  inset: -6px;
+  z-index: 2;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+  /* 아주 옅은 금빛 광채: 가까운 하이라이트 + 멀리 번지는 기운 */
+  filter:
+    drop-shadow(0 0 0.6px rgba(255, 236, 190, 0.55))
+    drop-shadow(0 0 2.2px rgba(245, 194, 107, 0.28))
+    drop-shadow(0 0 5px rgba(212, 160, 70, 0.12));
+  animation: sketchJoyBubbleRim 2.2s ease-in-out infinite;
+}
+
+.sketch_float_joy_rim .rim_base,
+.sketch_float_joy_rim .rim_travel,
+.sketch_float_joy_rim .rim_taper {
+  fill: none;
+  /* 선 자체에 살짝 따뜻한 금빛 흰기를 섞습니다. */
+  stroke: rgba(255, 246, 220, 0.82);
+  stroke-linecap: round;
+}
+
+.sketch_float_joy_rim .rim_base {
+  /* 기본 두께는 직전 대비 50%입니다. */
+  stroke-width: 0.645;
+}
+
+/* 중간 두께 4단계: 두꺼운 선 → 가는 선으로 부드럽게 잇습니다. */
+.sketch_float_joy_rim .rim_taper_out_a,
+.sketch_float_joy_rim .rim_taper_in_a {
+  stroke-width: 0.585;
+}
+
+.sketch_float_joy_rim .rim_taper_out_b,
+.sketch_float_joy_rim .rim_taper_in_b {
+  stroke-width: 0.525;
+}
+
+.sketch_float_joy_rim .rim_taper_out_c,
+.sketch_float_joy_rim .rim_taper_in_c {
+  stroke-width: 0.465;
+}
+
+.sketch_float_joy_rim .rim_taper_out_d,
+.sketch_float_joy_rim .rim_taper_in_d {
+  stroke-width: 0.405;
+}
+
+.sketch_float_joy_rim .rim_travel {
+  stroke-width: 0.345;
+}
+
+/* 방울 표면의 하얀 빛 조각입니다. 나타났다 사라질 때 천천히 페이드됩니다. */
+.sketch_float_joy_wrap::after {
+  content: "";
+  position: absolute;
+  top: 2%;
+  left: 4%;
+  z-index: 3;
+  width: 7px;
+  height: 4.5px;
+  border-radius: 60% 40% 55% 45%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0.25) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s ease-in-out;
+  animation: sketchJoyBubbleShine 4.8s ease-in-out infinite;
+}
+
+.sketch_float_joy_wrap.is_shine_on::after {
+  opacity: 0.95;
+}
+
+/* 캐릭터 두 장을 같은 자리에 겹쳐, 바뀔 때 부드럽게 교차 페이드합니다. */
+.sketch_float_joy_faces {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.sketch_float_joy {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  /* 캐릭터는 항상 같은 크기·같은 원형으로 둡니다. 배경은 JS가 지운 투명 PNG입니다. */
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  pointer-events: none;
+  user-select: none;
+  transform: none;
+  mix-blend-mode: normal;
+  opacity: 0;
+  transition: opacity 0.75s ease-in-out;
+}
+
+.sketch_float_joy.is_pose_visible {
+  opacity: 1;
+}
+
+:root[data-design="sketch"] .sketch_float_joy_wrap {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sketch_space_bg > div:first-child,
   .sketch_space_bg .ambient-particle,
@@ -209,6 +426,43 @@
   .sketch_space_bg .shooting-star {
     animation: none !important;
     opacity: 0.35 !important;
+  }
+
+  .sketch_float_joy_wrap,
+  .sketch_float_joy_rim,
+  .sketch_float_joy_wrap::after,
+  .sketch_float_joy {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .sketch_float_joy_wrap {
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+
+  .sketch_float_joy_rim {
+    transform: none;
+    opacity: 1;
+  }
+
+  .sketch_float_joy_rim .rim_base {
+    stroke-dasharray: none;
+    stroke-width: 0.645;
+  }
+
+  .sketch_float_joy_rim .rim_travel,
+  .sketch_float_joy_rim .rim_taper {
+    opacity: 0;
+  }
+
+  .sketch_float_joy {
+    border-radius: 50%;
+    transform: none;
+  }
+
+  .sketch_float_joy_wrap::after {
+    display: none;
   }
 }
 

@@ -38,15 +38,21 @@
   let audio_context = null;
   let analyser = null;
   let gain_node = null;
+  let media_source_node = null;
   let frequency_bins = null;
   let meter_frame_id = 0;
+  // createMediaElementSource는 AudioContext가 깨어난 뒤에만 연결합니다.
+  // 너무 일찍 연결하면 스피커가 막혀 재생 중인데도 무음이 됩니다.
+  let is_meter_graph_ready = false;
+  let is_meter_graph_skipped = false;
   let is_reduced_motion = false;
   let is_muted = false;
   let is_offer_open = false;
   const PLAY_MODE_ONE = "one";
   const PLAY_MODE_ONCE = "once";
   const PLAY_MODE_SHUFFLE = "shuffle";
-  let play_mode = PLAY_MODE_ONCE;
+  // 처음 실행 시 기본은 무작위(Random) 재생입니다.
+  let play_mode = PLAY_MODE_SHUFFLE;
   let once_origin_index = -1;
   let shuffle_deck = [];
   let played_indexes = [];
@@ -103,35 +109,96 @@
   }
 
   /**
-   * 재생 소리를 읽어 막대 높이에 씁니다. 스피커 경로는 그대로 둡니다.
+   * AudioContext가 running일 때만 막대용 그래프를 스피커에 연결합니다.
+   * 비유: 콘센트에 전기가 들어온 뒤에만 앰프를 꽂아, 전기 없을 때 소리가 막히지 않게 합니다.
    */
-  function ensure_sound_meter() {
-    if (analyser) {
-      return true;
+  function wire_sound_meter_graph() {
+    if (is_meter_graph_ready || is_meter_graph_skipped || !audio_context) {
+      return is_meter_graph_ready;
     }
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) {
-      console.error("이 브라우저에서는 소리 막대를 그릴 수 없습니다.");
+    if (audio_context.state !== "running") {
       return false;
     }
     try {
-      audio_context = new AudioContextClass();
-      const source_node = audio_context.createMediaElementSource(audio);
+      media_source_node = audio_context.createMediaElementSource(audio);
       analyser = audio_context.createAnalyser();
       gain_node = audio_context.createGain();
       analyser.fftSize = 64;
       analyser.smoothingTimeConstant = 0.7;
       gain_node.gain.value = is_muted ? 0 : 1;
-      source_node.connect(gain_node);
+      media_source_node.connect(gain_node);
       gain_node.connect(audio_context.destination);
-      source_node.connect(analyser);
+      media_source_node.connect(analyser);
       frequency_bins = new Uint8Array(analyser.frequencyBinCount);
+      is_meter_graph_ready = true;
       return true;
     } catch (error) {
       console.error("소리 막대를 연결하지 못했습니다. 곡 재생은 계속됩니다.", error);
+      is_meter_graph_skipped = true;
       analyser = null;
+      gain_node = null;
+      media_source_node = null;
       return false;
     }
+  }
+
+  /**
+   * 사용자 동작 뒤 AudioContext를 깨우고, 준비되면 막대 그래프를 연결합니다.
+   * 깨우지 못하면 일반 스피커 재생만 쓰고 CSS 막대로 대체합니다.
+   */
+  function unlock_audio_output() {
+    return new Promise(function unlock_promise(resolve) {
+      if (is_meter_graph_ready) {
+        if (audio_context && audio_context.state === "suspended") {
+          audio_context.resume().then(function on_resumed() {
+            resolve(true);
+          }).catch(function on_resume_failed() {
+            resolve(true);
+          });
+          return;
+        }
+        resolve(true);
+        return;
+      }
+      if (is_meter_graph_skipped) {
+        resolve(false);
+        return;
+      }
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        console.error("이 브라우저에서는 소리 막대를 그릴 수 없습니다.");
+        is_meter_graph_skipped = true;
+        resolve(false);
+        return;
+      }
+      try {
+        if (!audio_context) {
+          audio_context = new AudioContextClass();
+        }
+        const after_ready = function after_ready() {
+          resolve(wire_sound_meter_graph());
+        };
+        if (audio_context.state === "suspended") {
+          audio_context.resume().then(after_ready).catch(function on_resume_failed(error) {
+            console.error("소리 장치를 깨우지 못했습니다. 일반 재생으로 계속합니다.", error);
+            resolve(false);
+          });
+          return;
+        }
+        after_ready();
+      } catch (error) {
+        console.error("소리 장치를 준비하지 못했습니다. 일반 재생으로 계속합니다.", error);
+        is_meter_graph_skipped = true;
+        resolve(false);
+      }
+    });
+  }
+
+  /**
+   * 막대 그래프가 이미 연결됐는지 확인합니다.
+   */
+  function ensure_sound_meter() {
+    return is_meter_graph_ready;
   }
 
   /**
@@ -225,29 +292,24 @@
   }
 
   /**
-   * 막대 움직임을 시작합니다.
+   * 막대 움직임을 시작합니다. 그래프가 없으면 CSS 막대만 씁니다.
    */
   function start_meter() {
     if (is_reduced_motion) {
       return;
     }
-    const has_meter = ensure_sound_meter();
-    if (!has_meter) {
-      use_css_beat();
-      return;
-    }
-    if (audio_context && audio_context.state === "suspended") {
-      audio_context.resume().catch(function on_resume_failed(error) {
-        console.error("소리 막대를 깨우지 못했습니다. 곡 재생은 계속됩니다.", error);
+    unlock_audio_output().then(function on_audio_unlocked(has_meter) {
+      if (!has_meter || !ensure_sound_meter()) {
         use_css_beat();
+        return;
+      }
+      if (meter_frame_id) {
+        return;
+      }
+      meter_frame_id = window.requestAnimationFrame(function step_meter() {
+        paint_bars();
+        meter_frame_id = window.requestAnimationFrame(step_meter);
       });
-    }
-    if (meter_frame_id) {
-      return;
-    }
-    meter_frame_id = window.requestAnimationFrame(function step_meter() {
-      paint_bars();
-      meter_frame_id = window.requestAnimationFrame(step_meter);
     });
   }
 
@@ -340,6 +402,10 @@
     audio.muted = is_muted;
     if (gain_node) {
       gain_node.gain.value = is_muted ? 0 : 1;
+    }
+    // 음소거를 풀 때 AudioContext도 함께 깨워, 막대 연결 후에도 소리가 나게 합니다.
+    if (!is_muted) {
+      unlock_audio_output();
     }
     const sound_button = document.getElementById("sound_toggle");
     if (!sound_button) {
@@ -1683,16 +1749,19 @@
       audio.src = next_src;
     }
     load_wave(track.file);
-    const play_result = audio.play();
-    if (play_result && typeof play_result.catch === "function") {
-      play_result.catch(function on_play_failed(error) {
-        console.error("곡을 재생하지 못했습니다.", error);
-        should_center_shuffle_track = false;
-        show_music_error(message_element);
-        mark_playing_track(list, toggle);
-      });
-    }
-    mark_playing_track(list, toggle);
+    // 재생 전에 소리 장치를 깨워, 막대 연결이 스피커를 막지 않게 합니다.
+    unlock_audio_output().finally(function start_element_playback() {
+      const play_result = audio.play();
+      if (play_result && typeof play_result.catch === "function") {
+        play_result.catch(function on_play_failed(error) {
+          console.error("곡을 재생하지 못했습니다.", error);
+          should_center_shuffle_track = false;
+          show_music_error(message_element);
+          mark_playing_track(list, toggle);
+        });
+      }
+      mark_playing_track(list, toggle);
+    });
   }
 
   const dog_colors = [
@@ -1894,6 +1963,16 @@
         });
       }
       is_reduced_motion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // 버튼 표시를 기본값(Random)과 맞춰 둡니다.
+      update_mode_buttons();
+      // 첫 클릭/키 입력에서 소리 장치를 깨워, 이후 재생이 무음이 되지 않게 합니다.
+      function on_first_user_gesture() {
+        unlock_audio_output();
+        document.removeEventListener("pointerdown", on_first_user_gesture, true);
+        document.removeEventListener("keydown", on_first_user_gesture, true);
+      }
+      document.addEventListener("pointerdown", on_first_user_gesture, true);
+      document.addEventListener("keydown", on_first_user_gesture, true);
     } catch (error) {
       console.error("음악 목록을 열지 못했습니다. 페이지를 새로고침해 주세요.", error);
     }

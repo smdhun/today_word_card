@@ -621,7 +621,20 @@
         }
       };
       loader.onerror = function on_vignette_failed() {
-        console.error("그림을 불러오지 못했습니다.", vignette.src);
+        // 없는 파일이면 화면을 깨지 않고, 있는 기본 그림으로 바꿉니다.
+        console.error("그림을 불러오지 못했습니다. 기본 그림으로 바꿉니다.", vignette.src);
+        if (request_no !== vignette_request_no) {
+          return;
+        }
+        pending_vignette_src = "";
+        const fallback_src = "images/faces/joy/open_laugh.jpg";
+        if (vignette.src === fallback_src) {
+          return;
+        }
+        show_vignette({
+          src: fallback_src,
+          caption: vignette.caption || "오늘의 한마디",
+        });
       };
       loader.src = vignette.src;
     } catch (error) {
