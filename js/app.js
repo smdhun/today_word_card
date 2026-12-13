@@ -853,19 +853,30 @@
   }
 
   /**
-   * 오로라에서 감정을 고르면, 그 감정의 캐릭터 그림으로 바로 바꿉니다.
-   * 문장은 새로운 문장 보기를 누를 때까지 그대로 둡니다.
+   * 오로라·스케치에서 감정을 고르면 선택을 반영합니다.
+   * 오로라: 그 감정의 캐릭터 그림으로 바로 바꿉니다. 문장은 그대로 둡니다.
+   * 스케치: 비눗방울 안 캐릭터를 고른 감정 그림으로 바꿉니다.
    */
   function on_mood_change() {
     try {
       stop_intro_faces_for_user();
-      if (document.documentElement.dataset.design !== root.DESIGN_AURORA) {
+      const design = document.documentElement.dataset.design;
+      const is_aurora = design === root.DESIGN_AURORA;
+      const is_sketch = design === root.DESIGN_SKETCH;
+      if (!is_aurora && !is_sketch) {
         return;
       }
       const validated = root.validate_input(collect_input());
       if (!validated || !validated.is_valid) {
         console.error("고른 감정을 확인하지 못했습니다.");
         show_status(root.t("status_mood_unknown"), true);
+        return;
+      }
+      // 스케치: 비눗방울 캐릭터만 감정에 맞게 바꿉니다.
+      if (is_sketch) {
+        if (typeof root.set_sketch_float_mood === "function") {
+          root.set_sketch_float_mood(validated.mood);
+        }
         return;
       }
       const offset = current_card && Number.isInteger(current_card.offset) ? current_card.offset : 0;

@@ -96,9 +96,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261210d">
   <link rel="stylesheet" href="css/aurora.css?v=20261210a">
-  <link rel="stylesheet" href="css/sketch.css?v=20261213aj">
+  <link rel="stylesheet" href="css/sketch.css?v=20261213as">
   <link rel="stylesheet" href="css/relation.css">
-  <link rel="stylesheet" href="css/language.css?v=20261127a">
+  <link rel="stylesheet" href="css/language.css?v=20261213b">
   <link rel="stylesheet" href="css/kinetic.css?v=20261128a">
   <link rel="stylesheet" href="css/sparkle.css?v=20261128a">
   <link rel="stylesheet" href="css/single_sentence.css?v=20261210a">
@@ -513,51 +513,54 @@
         <div id="sketch_space_bg" class="sketch_space_bg" aria-hidden="true"></div>
         <!-- 시험용: 우주에 떠다니는 기쁨 캐릭터입니다. 바깥 껍질이 비눗방울처럼 울렁입니다. -->
         <div id="sketch_float_joy_wrap" class="sketch_float_joy_wrap" aria-hidden="true">
-          <!-- 기본 테두리 + 가는 구간(최대 2개, 양쪽 4단 테이퍼)이 테두리를 따라 이동합니다. -->
-          <svg class="sketch_float_joy_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
-            <circle class="rim_base" cx="26" cy="26" r="23"></circle>
-            <g class="rim_zone" data-zone="0">
-              <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
-            </g>
-            <g class="rim_zone" data-zone="1">
-              <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
-              <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
-            </g>
-          </svg>
-          <!-- 포즈 전환 때 두 장을 겹쳐 페이드합니다. -->
-          <div class="sketch_float_joy_faces">
-            <img
-              id="sketch_float_joy"
-              class="sketch_float_joy is_pose_visible"
-              src="images/faces/joy/open_laugh.jpg"
-              alt=""
-              width="40"
-              height="40"
-              decoding="async"
-            >
-            <img
-              id="sketch_float_joy_b"
-              class="sketch_float_joy"
-              alt=""
-              width="40"
-              height="40"
-              decoding="async"
-            >
+          <!-- 테두리와 배경을 한 덩어리로 묶어, 일렁임·크기를 같이 맞춥니다. -->
+          <div class="sketch_float_joy_bubble">
+            <!-- 기본 테두리 + 가는 구간(최대 2개, 양쪽 4단 테이퍼)이 테두리를 따라 이동합니다. -->
+            <svg class="sketch_float_joy_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+              <circle class="rim_base" cx="26" cy="26" r="23"></circle>
+              <g class="rim_zone" data-zone="0">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
+              <g class="rim_zone" data-zone="1">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
+            </svg>
+            <!-- 포즈 전환 때 두 장을 겹쳐 페이드합니다. 원 크기(r=23)와 경계를 맞춥니다. -->
+            <div class="sketch_float_joy_faces">
+              <img
+                id="sketch_float_joy"
+                class="sketch_float_joy is_pose_visible"
+                src="images/faces/joy/open_laugh.jpg"
+                alt=""
+                width="40"
+                height="40"
+                decoding="async"
+              >
+              <img
+                id="sketch_float_joy_b"
+                class="sketch_float_joy"
+                alt=""
+                width="40"
+                height="40"
+                decoding="async"
+              >
+            </div>
           </div>
         </div>
       </div>
@@ -629,7 +632,7 @@
   <script src="js/wise_quotes.js"></script>
   <script src="js/vignettes.js"></script>
   <script src="js/faces.js"></script>
-  <script src="js/sketch.js?v=20261213ai"></script>
+  <script src="js/sketch.js?v=20261213ap"></script>
   <script src="js/tarot_cards.js?v=20261127a"></script>
   <script src="js/tarot.js?v=20261127a"></script>
   <script src="js/validate.js"></script>
@@ -643,7 +646,7 @@
   <script src="js/sparkle_effects_subtle.js?v=20261210c"></script>
   <script src="js/sparkle_effects_calm.js?v=20261210c"></script>
   <script src="js/single_sentence.js?v=20261211a"></script>
-  <script src="js/app.js?v=20261213x"></script>
+  <script src="js/app.js?v=20261213z"></script>
   <script src="js/relation.js"></script>
   <script src="js/music.js?v=20261213c"></script>
   <script src="js/face_read.js?v=20261126a"></script>

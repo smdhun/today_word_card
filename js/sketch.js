@@ -40,6 +40,8 @@
   let float_joy_vel = { top: 0, left: 0 };
   let float_joy_target = { top: 40, left: 55 };
   let float_joy_pose_srcs = null;
+  // 지금 비눗방울에 보여줄 감정 id (joy/calm/excited/anxious/tired/sad)
+  let float_mood_id = "joy";
   let float_joy_pose_ready_at = 0;
   let float_joy_hit_star = null;
   let float_joy_shine_timer_id = 0;
@@ -47,8 +49,8 @@
   // 보이는 레이어 인덱스(0/1). 전환 때마다 서로 바꿉니다.
   let float_joy_visible_layer = 0;
   let float_joy_is_pose_fading = false;
-  // 원본 JPG → 배경을 지운 data URL 캐시입니다. 버전을 바꾸면 예전(다리 잘림) 캐시를 버립니다.
-  const FLOAT_JOY_POSE_CACHE_VERSION = "legfix2";
+  // 원본 JPG → 원형 방울(외곽 페이드) data URL 캐시입니다. 버전을 바꾸면 예전 캐시를 버립니다.
+  const FLOAT_JOY_POSE_CACHE_VERSION = "bubble2";
   const float_joy_pose_transparent_cache = {};
   let shooting_star_nodes = [];
   // 비눗방울 테두리: 가는 구간 1~2개가 원을 따라 이동하고, 양끝은 4단 테이퍼로 잇습니다.
@@ -80,6 +82,48 @@
   let rim_speed = 0.024;
   let rim_next_dir_at = 0;
   let rim_next_count_at = 0;
+  /*
+   * 감정별 비눗방울 테두리 색(캐릭터 몸 색과 같은 계열).
+   * 기쁨=노랑, 평온=하늘, 설렘=분홍, 불안=보라, 피곤=녹청, 우울=남색.
+   */
+  const RIM_MOOD_COLORS = {
+    joy: {
+      stroke: "rgba(255, 236, 180, 0.92)",
+      glow_near: "rgba(255, 236, 190, 0.55)",
+      glow_mid: "rgba(245, 194, 107, 0.32)",
+      glow_far: "rgba(212, 160, 70, 0.14)",
+    },
+    calm: {
+      stroke: "rgba(186, 230, 253, 0.92)",
+      glow_near: "rgba(186, 230, 253, 0.55)",
+      glow_mid: "rgba(125, 211, 252, 0.36)",
+      glow_far: "rgba(56, 189, 248, 0.16)",
+    },
+    excited: {
+      stroke: "rgba(255, 200, 208, 0.92)",
+      glow_near: "rgba(255, 200, 208, 0.55)",
+      glow_mid: "rgba(248, 133, 140, 0.36)",
+      glow_far: "rgba(244, 114, 182, 0.16)",
+    },
+    anxious: {
+      stroke: "rgba(216, 180, 254, 0.92)",
+      glow_near: "rgba(216, 180, 254, 0.55)",
+      glow_mid: "rgba(167, 139, 250, 0.36)",
+      glow_far: "rgba(139, 92, 246, 0.16)",
+    },
+    tired: {
+      stroke: "rgba(167, 220, 200, 0.9)",
+      glow_near: "rgba(167, 220, 200, 0.5)",
+      glow_mid: "rgba(94, 180, 150, 0.34)",
+      glow_far: "rgba(45, 140, 120, 0.14)",
+    },
+    sad: {
+      stroke: "rgba(165, 180, 230, 0.9)",
+      glow_near: "rgba(165, 180, 230, 0.5)",
+      glow_mid: "rgba(99, 120, 200, 0.36)",
+      glow_far: "rgba(70, 90, 170, 0.16)",
+    },
+  };
 
   /**
    * min~max 사이의 난수를 만듭니다. 위치가 한곳에만 몰리지 않게 합니다.
@@ -128,7 +172,23 @@
   }
 
   /**
-   * 기쁨 캐릭터 포즈 이미지 주소 목록을 만듭니다. 아우라와 같은 덱을 씁니다.
+   * 화면 아래 기분 버튼에서 지금 고른 감정 id를 읽습니다.
+   */
+  function read_selected_mood_id() {
+    try {
+      const checked = document.querySelector('input[name="mood"]:checked');
+      const mood_id = checked && checked.value ? String(checked.value) : "";
+      if (mood_id && root.FACE_VIGNETTES && root.FACE_VIGNETTES[mood_id]) {
+        return mood_id;
+      }
+    } catch (error) {
+      console.error("고른 감정을 읽지 못했습니다. 기본 기쁨을 씁니다.", error);
+    }
+    return root.MOOD_DEFAULT || "joy";
+  }
+
+  /**
+   * 감정별 캐릭터 포즈 이미지 주소 목록을 만듭니다. 아우라와 같은 덱을 씁니다.
    */
   function get_float_joy_pose_srcs() {
     if (float_joy_pose_srcs) {
@@ -136,21 +196,69 @@
     }
     try {
       const folder = root.FACE_FOLDER || "images/faces/";
-      const joy_list = root.FACE_VIGNETTES && root.FACE_VIGNETTES.joy;
-      if (Array.isArray(joy_list) && joy_list.length) {
-        float_joy_pose_srcs = joy_list
+      const mood_id = float_mood_id || "joy";
+      const mood_list = root.FACE_VIGNETTES && root.FACE_VIGNETTES[mood_id];
+      if (Array.isArray(mood_list) && mood_list.length) {
+        float_joy_pose_srcs = mood_list
           .map(function to_src(item) {
             return item && item.file ? folder + item.file : "";
           })
           .filter(Boolean);
       }
     } catch (error) {
-      console.error("기쁨 포즈 목록을 읽지 못했습니다. 기본 이미지 하나만 씁니다.", error);
+      console.error("감정 포즈 목록을 읽지 못했습니다. 기본 이미지 하나만 씁니다.", error);
     }
     if (!float_joy_pose_srcs || !float_joy_pose_srcs.length) {
       float_joy_pose_srcs = [FLOAT_JOY_SRC];
     }
     return float_joy_pose_srcs;
+  }
+
+  /**
+   * 비눗방울 테두리·광채를 감정 대표색으로 바꿉니다.
+   */
+  function apply_rim_mood_color(mood_id) {
+    try {
+      const wrap = document.getElementById("sketch_float_joy_wrap");
+      if (!wrap) {
+        return;
+      }
+      const palette = RIM_MOOD_COLORS[mood_id] || RIM_MOOD_COLORS.joy;
+      wrap.style.setProperty("--rim_stroke", palette.stroke);
+      wrap.style.setProperty("--rim_glow_near", palette.glow_near);
+      wrap.style.setProperty("--rim_glow_mid", palette.glow_mid);
+      wrap.style.setProperty("--rim_glow_far", palette.glow_far);
+    } catch (error) {
+      console.error("비눗방울 테두리 색을 바꾸지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 비눗방울 안 캐릭터를 고른 감정의 그림으로 바꿉니다.
+   * 유성과 만났을 때도 같은 감정 포즈들만 돌아가게 목록을 바꿉니다.
+   */
+  function set_sketch_float_mood(mood_id) {
+    try {
+      const next_mood = String(mood_id || "");
+      if (!next_mood || !root.FACE_VIGNETTES || !root.FACE_VIGNETTES[next_mood]) {
+        console.error("알 수 없는 감정이라 비눗방울 캐릭터를 바꾸지 못했습니다.", mood_id);
+        return;
+      }
+      if (next_mood === float_mood_id && float_joy_pose_srcs && float_joy_pose_srcs.length) {
+        return;
+      }
+      float_mood_id = next_mood;
+      float_joy_pose_srcs = null;
+      apply_rim_mood_color(next_mood);
+      const poses = get_float_joy_pose_srcs();
+      const next_src = poses[0] || FLOAT_JOY_SRC;
+      apply_float_joy_pose(next_src, { is_instant: false });
+      float_joy_pose_ready_at = (window.performance && performance.now
+        ? performance.now()
+        : Date.now()) + FLOAT_JOY_POSE_COOLDOWN_MS;
+    } catch (error) {
+      console.error("비눗방울 캐릭터를 감정에 맞게 바꾸지 못했습니다. 다시 골라 주세요.", error);
+    }
   }
 
   /**
@@ -191,40 +299,78 @@
   }
 
   /**
-   * 픽셀이 아우라 배경(어두운 밤하늘·보라 기운·가장자리 반짝이)처럼 보이는지 확인합니다.
+   * 가운데를 정사각으로 잘라, 가로로 긴 JPG에서도 캐릭터가 방울 안에 잘 담기게 합니다.
    */
-  /**
-   * 캐릭터 몸·팔·다리(노랑) 또는 볼(분홍) 픽셀인지 확인합니다.
-   * 다리는 몸보다 살짝 어두울 수 있어 기준을 조금 넉넉히 둡니다.
-   */
-  function is_float_joy_character_pixel(r, g, b) {
-    // 발·다리 끝은 그림자 때문에 더 어두울 수 있어 기준을 넉넉히 둡니다.
-    const is_yellow_body = r > 110 && g > 75 && r + g > b * 1.35 && r + 12 >= b;
-    const is_pink_blush = r > 150 && g > 80 && b > 80 && r > g + 10;
-    return is_yellow_body || is_pink_blush;
-  }
-
-  function is_float_joy_background_pixel(r, g, b) {
-    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    if (is_float_joy_character_pixel(r, g, b)) {
-      return false;
+  function crop_pose_center_square(source_canvas, cover_ratio) {
+    try {
+      const width = source_canvas.width;
+      const height = source_canvas.height;
+      if (width < 8 || height < 8) {
+        return null;
+      }
+      const ratio = Math.min(0.95, Math.max(0.55, cover_ratio || 0.88));
+      const side = Math.max(8, Math.floor(Math.min(width, height) * ratio));
+      const sx = Math.max(0, Math.floor((width - side) / 2));
+      // 발이 잘리지 않도록 살짝 아래를 더 담습니다.
+      const sy = Math.max(0, Math.min(height - side, Math.floor((height - side) * 0.58)));
+      const out = document.createElement("canvas");
+      out.width = side;
+      out.height = side;
+      const out_ctx = out.getContext("2d");
+      if (!out_ctx) {
+        return null;
+      }
+      out_ctx.drawImage(source_canvas, sx, sy, side, side, 0, 0, side, side);
+      return out;
+    } catch (error) {
+      console.error("가운데 정사각으로 자르지 못했습니다.", error);
+      return null;
     }
-    // 어두운 배경, 남색·보라 기운, 가장자리의 차가운 반짝이입니다.
-    if (luma < 58) {
-      return true;
-    }
-    if (b >= r + 6 && b >= g + 4 && luma < 130) {
-      return true;
-    }
-    if (luma > 165 && Math.abs(r - g) < 30 && Math.abs(g - b) < 40) {
-      return true;
-    }
-    return false;
   }
 
   /**
-   * JPG 가장자리부터 배경을 지워 투명 PNG data URL을 만듭니다.
-   * 눈·입처럼 캐릭터 안의 어두운 부분은 남겨 둡니다.
+   * 정사각 이미지를 원형으로 자르고, 바깥으로 갈수록 투명해지게 합니다.
+   * 배경을 색으로 지우지 않고, 비눗방울 모양으로만 테두리를 흐리게 합니다.
+   */
+  function apply_bubble_circle_fade(canvas) {
+    try {
+      const width = canvas.width;
+      const height = canvas.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || width < 4 || height < 4) {
+        return;
+      }
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) / 2;
+      // 방울 안은 배경으로 채우고, 맨 바깥 테두리만 점점 희미해집니다.
+      const gradient = ctx.createRadialGradient(
+        cx,
+        cy,
+        radius * 0.7,
+        cx,
+        cy,
+        radius
+      );
+      gradient.addColorStop(0, "rgba(0, 0, 0, 1)");
+      gradient.addColorStop(0.72, "rgba(0, 0, 0, 1)");
+      gradient.addColorStop(0.9, "rgba(0, 0, 0, 0.5)");
+      gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    } catch (error) {
+      console.error("비눗방울 원형 페이드를 적용하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 원본 캐릭터 JPG를 그대로 쓰되, 원형 방울 + 외곽 페이드 PNG로 만듭니다.
+   * (색으로 배경을 지우지 않아 캐릭터 일부가 같이 지워지지 않습니다.)
    */
   function make_pose_background_transparent(original_src, on_done) {
     const pose_path = normalize_pose_src(original_src) || original_src;
@@ -247,110 +393,13 @@
           return;
         }
         ctx.drawImage(loader, 0, 0);
-        const image_data = ctx.getImageData(0, 0, width, height);
-        const pixels = image_data.data;
-        const pixel_count = width * height;
-        const is_cleared = new Uint8Array(pixel_count);
-        const queue = [];
-
-        function try_enqueue(x, y) {
-          if (x < 0 || y < 0 || x >= width || y >= height) {
-            return;
-          }
-          const index = y * width + x;
-          if (is_cleared[index]) {
-            return;
-          }
-          const offset = index * 4;
-          if (!is_float_joy_background_pixel(pixels[offset], pixels[offset + 1], pixels[offset + 2])) {
-            return;
-          }
-          is_cleared[index] = 1;
-          queue.push(index);
-        }
-
-        // 네 모서리와 가장자리부터 배경을 퍼뜨려 지웁니다.
-        for (let x = 0; x < width; x += 1) {
-          try_enqueue(x, 0);
-          try_enqueue(x, height - 1);
-        }
-        for (let y = 0; y < height; y += 1) {
-          try_enqueue(0, y);
-          try_enqueue(width - 1, y);
-        }
-
-        let head = 0;
-        while (head < queue.length) {
-          const index = queue[head];
-          head += 1;
-          const x = index % width;
-          const y = (index - x) / width;
-          const offset = index * 4;
-          pixels[offset + 3] = 0;
-          try_enqueue(x - 1, y);
-          try_enqueue(x + 1, y);
-          try_enqueue(x, y - 1);
-          try_enqueue(x, y + 1);
-        }
-
-        /**
-         * 캐릭터(노랑·분홍) 옆에 붙어 있는 어두운 점인지 확인합니다. 눈·입 디테일을 지키기 위함입니다.
-         */
-        function has_character_neighbor(x, y) {
-          for (let dy = -2; dy <= 2; dy += 1) {
-            for (let dx = -2; dx <= 2; dx += 1) {
-              const nx = x + dx;
-              const ny = y + dy;
-              if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-                continue;
-              }
-              const n_offset = (ny * width + nx) * 4;
-              if (pixels[n_offset + 3] === 0) {
-                continue;
-              }
-              if (is_float_joy_character_pixel(pixels[n_offset], pixels[n_offset + 1], pixels[n_offset + 2])) {
-                return true;
-              }
-            }
-          }
-          return false;
-        }
-
-        // 가장자리와 안 이어진 반짝이·보라 기운 조각을 한 번 더 지웁니다.
-        for (let y = 0; y < height; y += 1) {
-          for (let x = 0; x < width; x += 1) {
-            const offset = (y * width + x) * 4;
-            if (pixels[offset + 3] === 0) {
-              continue;
-            }
-            const r = pixels[offset];
-            const g = pixels[offset + 1];
-            const b = pixels[offset + 2];
-            const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            if (is_float_joy_character_pixel(r, g, b)) {
-              continue;
-            }
-            // 캐릭터에 붙은 눈·입·발 그림자는 남깁니다.
-            if (has_character_neighbor(x, y)) {
-              continue;
-            }
-            if (is_float_joy_background_pixel(r, g, b) || luma < 95) {
-              pixels[offset + 3] = 0;
-            }
-          }
-        }
-
-        // 아주 작은 별·반짝이만 지웁니다. 다리처럼 떨어진 큰 조각은 남깁니다.
-        remove_tiny_sparkle_blobs(pixels, width, height);
-        ctx.putImageData(image_data, 0, 0);
-
-        // 투명 여백을 잘라 캐릭터(다리 포함)가 작은 화면에서도 더 크게 보이게 합니다.
-        const cropped = crop_transparent_pose_canvas(canvas, 6);
-        const transparent_src = (cropped || canvas).toDataURL("image/png");
-        float_joy_pose_transparent_cache[cache_key] = transparent_src;
-        on_done(transparent_src);
+        const squared = crop_pose_center_square(canvas, 0.9) || canvas;
+        apply_bubble_circle_fade(squared);
+        const bubble_src = squared.toDataURL("image/png");
+        float_joy_pose_transparent_cache[cache_key] = bubble_src;
+        on_done(bubble_src);
       } catch (error) {
-        console.error("캐릭터 배경을 지우지 못했습니다. 원본 그림을 그대로 씁니다.", error);
+        console.error("비눗방울 이미지를 만들지 못했습니다. 원본 그림을 그대로 씁니다.", error);
         on_done(original_src);
       }
     };
@@ -359,126 +408,6 @@
       on_done(original_src);
     };
     loader.src = original_src;
-  }
-
-  /**
-   * 투명 픽셀 여백을 잘라, 캐릭터가 표시 칸을 더 꽉 채우게 합니다.
-   * 폰처럼 작은 화면에서 다리가 점처럼 작아지는 것을 줄입니다.
-   */
-  function crop_transparent_pose_canvas(source_canvas, pad_px) {
-    try {
-      const width = source_canvas.width;
-      const height = source_canvas.height;
-      const ctx = source_canvas.getContext("2d");
-      if (!ctx || width < 2 || height < 2) {
-        return null;
-      }
-      const pixels = ctx.getImageData(0, 0, width, height).data;
-      let min_x = width;
-      let min_y = height;
-      let max_x = -1;
-      let max_y = -1;
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          if (pixels[(y * width + x) * 4 + 3] < 8) {
-            continue;
-          }
-          if (x < min_x) {
-            min_x = x;
-          }
-          if (y < min_y) {
-            min_y = y;
-          }
-          if (x > max_x) {
-            max_x = x;
-          }
-          if (y > max_y) {
-            max_y = y;
-          }
-        }
-      }
-      if (max_x < min_x || max_y < min_y) {
-        return null;
-      }
-      const pad = Math.max(0, pad_px || 0);
-      const crop_x = Math.max(0, min_x - pad);
-      const crop_y = Math.max(0, min_y - pad);
-      const crop_w = Math.min(width - crop_x, max_x - min_x + 1 + pad * 2);
-      const crop_h = Math.min(height - crop_y, max_y - min_y + 1 + pad * 2);
-      if (crop_w < 4 || crop_h < 4) {
-        return null;
-      }
-      // 정사각에 가깝게 맞춰, contain 시 위아래로 다리가 밀리지 않게 합니다.
-      const side = Math.max(crop_w, crop_h);
-      const out = document.createElement("canvas");
-      out.width = side;
-      out.height = side;
-      const out_ctx = out.getContext("2d");
-      if (!out_ctx) {
-        return null;
-      }
-      const draw_x = Math.floor((side - crop_w) / 2);
-      const draw_y = Math.floor((side - crop_h) / 2);
-      out_ctx.clearRect(0, 0, side, side);
-      out_ctx.drawImage(source_canvas, crop_x, crop_y, crop_w, crop_h, draw_x, draw_y, crop_w, crop_h);
-      return out;
-    } catch (error) {
-      console.error("캐릭터 여백을 자르지 못했습니다. 원본 투명 그림을 씁니다.", error);
-      return null;
-    }
-  }
-
-  /**
-   * 아주 작은 덩어리(별·반짝이)만 지웁니다.
-   * 다리·발처럼 몸과 살짝 떨어진 큰 조각은 남깁니다.
-   */
-  function remove_tiny_sparkle_blobs(pixels, width, height) {
-    const pixel_count = width * height;
-    // 이미지 크기에 비례한 최소 크기. 이보다 작으면 별로 보고 지웁니다.
-    const min_keep = Math.max(60, Math.floor(pixel_count * 0.0012));
-    const visited = new Uint8Array(pixel_count);
-
-    for (let start = 0; start < pixel_count; start += 1) {
-      if (visited[start] || pixels[start * 4 + 3] === 0) {
-        continue;
-      }
-      const cells = [];
-      const queue = [start];
-      visited[start] = 1;
-      let head = 0;
-      while (head < queue.length) {
-        const index = queue[head];
-        head += 1;
-        cells.push(index);
-        const x = index % width;
-        const y = (index - x) / width;
-        // 대각선까지 이어 다리·발목의 얇은 연결을 지킵니다.
-        for (let dy = -1; dy <= 1; dy += 1) {
-          for (let dx = -1; dx <= 1; dx += 1) {
-            if (dx === 0 && dy === 0) {
-              continue;
-            }
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-              continue;
-            }
-            const next = ny * width + nx;
-            if (visited[next] || pixels[next * 4 + 3] === 0) {
-              continue;
-            }
-            visited[next] = 1;
-            queue.push(next);
-          }
-        }
-      }
-      if (cells.length >= min_keep) {
-        continue;
-      }
-      for (let i = 0; i < cells.length; i += 1) {
-        pixels[cells[i] * 4 + 3] = 0;
-      }
-    }
   }
 
   /**
@@ -492,7 +421,7 @@
   }
 
   /**
-   * 포즈를 적용합니다. 배경을 지운 뒤, 필요할 때 부드럽게 교차 페이드합니다.
+   * 포즈를 적용합니다. 원형 방울로 만든 뒤, 필요할 때 부드럽게 교차 페이드합니다.
    */
   function apply_float_joy_pose(original_src, options) {
     const pose_options = options || {};
@@ -1016,6 +945,10 @@
       float_joy_hit_star = null;
       float_joy_visible_layer = 0;
       float_joy_is_pose_fading = false;
+      // 스케치에 들어올 때, 이미 고른 감정 캐릭터·테두리 색으로 시작합니다.
+      float_mood_id = read_selected_mood_id();
+      float_joy_pose_srcs = null;
+      apply_rim_mood_color(float_mood_id);
       joy_layers[0].classList.add("is_pose_visible");
       joy_layers[1].classList.remove("is_pose_visible");
       joy_layers[1].removeAttribute("src");
@@ -1044,6 +977,8 @@
   // 다른 모듈(js/design.js)에서 호출해도 오류가 나지 않도록 빈 함수를 유지합니다.
   root.prepare_sketch_arrival = function prepare_sketch_arrival() {};
   root.cancel_sketch_arrival = function cancel_sketch_arrival() {};
+  // 하단 감정 버튼을 누르면 app.js가 이 함수로 비눗방울 캐릭터를 바꿉니다.
+  root.set_sketch_float_mood = set_sketch_float_mood;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", build_space_background);

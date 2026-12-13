@@ -21,19 +21,198 @@
 }
 
 :root[data-design="sketch"] .stage {
+  position: relative;
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  /* 오로라와 같이 제목 위 여백을 둡니다. */
+  padding: 24px 0 0;
   gap: 0;
 }
 
-:root[data-design="sketch"] .intro,
-:root[data-design="sketch"] .layout,
+@media (min-width: 760px) {
+  :root[data-design="sketch"] .stage {
+    padding-top: 32px;
+  }
+}
+
+/* 스케치 상단에도 오로라와 같은 제목을 보여 줍니다. */
+:root[data-design="sketch"] .intro {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px;
+  text-align: center;
+}
+
+:root[data-design="sketch"] .intro h1 {
+  margin: 0;
+  color: #dfe2f1;
+  font-family: var(--font_label);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.025em;
+}
+
+:root[data-design="sketch"] .title_tarot {
+  display: none;
+}
+
+:root[data-design="sketch"] .title_aurora {
+  display: block;
+  text-shadow: 3px 4px 6px rgba(0, 0, 0, 0.9);
+}
+
 :root[data-design="sketch"] .relation_guide,
 :root[data-design="sketch"] .epilogue {
   display: none;
+}
+
+/*
+ * 스케치에서는 오로라와 같은 기분 버튼만 화면 맨 아래에 가로 일렬로 띄웁니다.
+ * 같은 radio를 쓰므로, 고른 기분은 오로라로 돌아가도 그대로 남습니다.
+ */
+:root[data-design="sketch"] .layout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  background: transparent;
+  gap: 0;
+}
+
+:root[data-design="sketch"] .layout > .aurora_hero,
+:root[data-design="sketch"] .layout > .result_card {
+  display: none !important;
+}
+
+:root[data-design="sketch"] .layout > .panel {
+  pointer-events: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+:root[data-design="sketch"] .layout > .panel::before {
+  display: none;
+}
+
+:root[data-design="sketch"] #fortune_form {
+  gap: 0;
+}
+
+:root[data-design="sketch"] .field legend,
+:root[data-design="sketch"] .form_message {
+  display: none;
+}
+
+/* 여섯 기분을 한 줄에 나란히 둡니다. (간격은 기존 6px에서 40% 줄인 3.6px) */
+:root[data-design="sketch"] .mood_grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3.6px;
+}
+
+/*
+ * 오로라와 같은 색·테두리·선택 빛입니다.
+ * 위줄: 이모지 + 선택 원형 / 아래줄: 기분 이름 (2줄 배치)
+ */
+:root[data-design="sketch"] .choice {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "mark dot"
+    "name name";
+  align-items: center;
+  justify-content: center;
+  justify-items: center;
+  column-gap: 4px;
+  row-gap: 4px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(23, 27, 38, 0.6);
+  color: var(--ink_soft);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+:root[data-design="sketch"] .choice_mark,
+:root[data-design="sketch"] .choice_dot {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[data-design="sketch"] .choice_mark {
+  grid-area: mark;
+  font-size: 14px;
+  line-height: 1;
+}
+
+:root[data-design="sketch"] .choice:has(input:checked) .choice_mark {
+  animation: aurora_mood_mark 1.6s ease-in-out infinite;
+}
+
+:root[data-design="sketch"] .choice_name {
+  grid-area: name;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+:root[data-design="sketch"] .choice_dot {
+  grid-area: dot;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+:root[data-design="sketch"] .choice:has(input:checked) {
+  border-color: rgba(76, 215, 246, 0.55);
+  background: linear-gradient(90deg, rgba(38, 42, 53, 0.95), rgba(28, 31, 42, 0.9));
+  color: var(--secondary);
+  box-shadow: 0 0 20px -4px rgba(76, 215, 246, 0.45);
+}
+
+:root[data-design="sketch"] .choice:has(input:checked) .choice_name {
+  color: var(--secondary);
+}
+
+:root[data-design="sketch"] .choice:has(input:checked) .choice_dot {
+  background: var(--secondary);
+  box-shadow: 0 0 8px #4cd7f6;
+}
+
+/* 기본 스타일의 체크 표시는 숨기고, 오로라처럼 점·빛만 남깁니다. */
+:root[data-design="sketch"] .mood_grid .choice:has(input:checked)::before {
+  content: none;
+}
+
+/* 기분 버튼 자리만큼 하단 별빛 무리를 살짝 올립니다. */
+:root[data-design="sketch"] .sketch_space_cluster {
+  bottom: 100px;
 }
 
 .sketch_stage {
@@ -221,34 +400,22 @@
   }
 }
 
-/* 바깥 유리막(비눗방울)만 찌그러집니다. 금빛도 아주 미세하게 숨 쉬듯 밝아집니다. */
+/* 방울(테두리+배경)이 같이 찌그러집니다. 테두리 색·광채는 감정 CSS 변수가 맡습니다. */
 @keyframes sketchJoyBubbleRim {
   0%,
   100% {
     transform: scale(1.04, 0.95);
     opacity: 0.92;
-    filter:
-      drop-shadow(0 0 0.6px rgba(255, 236, 190, 0.5))
-      drop-shadow(0 0 2.2px rgba(245, 194, 107, 0.24))
-      drop-shadow(0 0 5px rgba(212, 160, 70, 0.1));
   }
 
   35% {
     transform: scale(0.94, 1.07);
     opacity: 1;
-    filter:
-      drop-shadow(0 0 0.8px rgba(255, 240, 200, 0.65))
-      drop-shadow(0 0 2.6px rgba(245, 194, 107, 0.34))
-      drop-shadow(0 0 6px rgba(212, 160, 70, 0.16));
   }
 
   70% {
     transform: scale(1.07, 0.93);
     opacity: 0.9;
-    filter:
-      drop-shadow(0 0 0.5px rgba(255, 236, 190, 0.45))
-      drop-shadow(0 0 2px rgba(245, 194, 107, 0.2))
-      drop-shadow(0 0 4.5px rgba(212, 160, 70, 0.09));
   }
 }
 
@@ -291,37 +458,54 @@
   pointer-events: none;
   user-select: none;
   transform: translate(-50%, -50%);
-  /* bob만 여기에 둡니다. 방울 찌그러짐은 SVG 테두리의 transform을 씁니다. */
+  /* bob만 여기에 둡니다. 방울 찌그러짐은 .sketch_float_joy_bubble에서 같이 합니다. */
   animation: sketchJoyBob 9s ease-in-out infinite;
   will-change: top, left, transform;
 }
 
-/* 비눗방울 테두리는 캐릭터 칸(40px)보다 아주 조금만 더 크게 맞춥니다. */
-.sketch_float_joy_rim {
+/*
+ * 테두리 SVG + 배경 이미지를 한 칸에 둡니다.
+ * 일렁임(scale)을 여기서 같이 적용해, 경계가 어긋나지 않게 합니다.
+ */
+.sketch_float_joy_bubble {
   position: absolute;
   inset: -9px;
-  z-index: 2;
+  z-index: 1;
   width: calc(100% + 18px);
   height: calc(100% + 18px);
   margin: 0;
-  overflow: visible;
   pointer-events: none;
   transform-origin: center center;
-  /* 아주 옅은 금빛 광채: 가까운 하이라이트 + 멀리 번지는 기운 */
-  filter:
-    drop-shadow(0 0 0.6px rgba(255, 236, 190, 0.55))
-    drop-shadow(0 0 2.2px rgba(245, 194, 107, 0.28))
-    drop-shadow(0 0 5px rgba(212, 160, 70, 0.12));
   animation: sketchJoyBubbleRim 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* 비눗방울 테두리: bubble 칸을 가득 채우고, 원(r=23/viewBox 52)이 경계선입니다. */
+.sketch_float_joy_rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+  /* 감정별 광채(--rim_glow_*). JS가 기분에 맞게 바꿉니다. */
+  filter:
+    drop-shadow(0 0 0.6px var(--rim_glow_near, rgba(255, 236, 190, 0.55)))
+    drop-shadow(0 0 2.2px var(--rim_glow_mid, rgba(245, 194, 107, 0.28)))
+    drop-shadow(0 0 5px var(--rim_glow_far, rgba(212, 160, 70, 0.12)));
+  transition: filter 0.45s ease;
 }
 
 .sketch_float_joy_rim .rim_base,
 .sketch_float_joy_rim .rim_travel,
 .sketch_float_joy_rim .rim_taper {
   fill: none;
-  /* 선 자체에 살짝 따뜻한 금빛 흰기를 섞습니다. */
-  stroke: rgba(255, 246, 220, 0.82);
+  /* 감정별 테두리 색(--rim_stroke). 기본은 기쁨(노랑) */
+  stroke: var(--rim_stroke, rgba(255, 236, 180, 0.9));
   stroke-linecap: round;
+  transition: stroke 0.45s ease;
 }
 
 .sketch_float_joy_rim .rim_base {
@@ -380,12 +564,18 @@
   opacity: 0.95;
 }
 
-/* 캐릭터 두 장을 같은 자리에 겹쳐, 바뀔 때 부드럽게 교차 페이드합니다. */
+/*
+ * 배경 원: SVG 원 반지름 r=23, viewBox=52 → 지름 비율 46/52.
+ * 테두리 원과 외곽 경계를 맞춥니다.
+ */
 .sketch_float_joy_faces {
-  position: relative;
+  position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 1;
-  width: 100%;
-  height: 100%;
+  width: calc(100% * 46 / 52);
+  height: calc(100% * 46 / 52);
+  transform: translate(-50%, -50%);
 }
 
 .sketch_float_joy {
@@ -398,11 +588,10 @@
   padding: 0;
   border: 0;
   background: transparent;
-  /* 원형으로 자르면 짧은 다리가 잘리므로, 테두리만 원형 방울로 두고 캐릭터는 그대로 둡니다. */
+  /* 원형 PNG가 방울 안을 가득 채우게 합니다. */
   border-radius: 0;
-  object-fit: contain;
-  /* 다리를 원·화면 밖으로 덜 밀어내도록 약간 아래를 봅니다. */
-  object-position: center 62%;
+  object-fit: cover;
+  object-position: center center;
   pointer-events: none;
   user-select: none;
   transform: none;
@@ -432,6 +621,7 @@
   }
 
   .sketch_float_joy_wrap,
+  .sketch_float_joy_bubble,
   .sketch_float_joy_rim,
   .sketch_float_joy_wrap::after,
   .sketch_float_joy {
@@ -444,9 +634,11 @@
     border-radius: 50%;
   }
 
+  .sketch_float_joy_bubble,
   .sketch_float_joy_rim {
     transform: none;
     opacity: 1;
+    filter: none;
   }
 
   .sketch_float_joy_rim .rim_base {
