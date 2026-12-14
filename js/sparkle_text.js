@@ -33,11 +33,9 @@
 
   root.SPARKLE_STYLES = {
     BURST: STYLE_BURST,
-    SWEEP: STYLE_SWEEP,
     RAIN: STYLE_RAIN,
     CONSTELLATION: STYLE_CONSTELLATION,
     METEOR: STYLE_METEOR,
-    AURORA_VEIL: STYLE_AURORA_VEIL,
     HALO_RING: STYLE_HALO_RING,
     FIREFLY: STYLE_FIREFLY,
     RIPPLE: STYLE_RIPPLE,
@@ -47,13 +45,39 @@
     SPOTLIGHT: STYLE_SPOTLIGHT,
     CENTER_UNFOLD: STYLE_CENTER_UNFOLD,
     INK_BLOOM: STYLE_INK_BLOOM,
-    TYPE_GLOW: STYLE_TYPE_GLOW,
     CONFETTI_GOLD: STYLE_CONFETTI_GOLD,
     RISING_SPARKS: STYLE_RISING_SPARKS,
     PRISM_FLASH: STYLE_PRISM_FLASH,
     HEARTBEAT_GLOW: STYLE_HEARTBEAT_GLOW,
   };
-  root.SPARKLE_STYLE_LIST = Object.values(root.SPARKLE_STYLES);
+  /*
+   * 문장 뒤에 사각형 반투명(오로라·빛 판)을 깔아 보기가 나쁜 효과는
+   * 무작위 후보에서 빼 둡니다. 계획(PLANS) 자체는 남겨 두어도 고르지 않습니다.
+   */
+  const BLOCKED_SPARKLE_STYLES = {
+    aurora_veil: true,
+    aurora_storm: true,
+    twilight_wash: true,
+    silk_fade: true,
+    paper_lantern: true,
+    pale_dawn: true,
+    slow_sunrise: true,
+    // 문장·빛줄기가 오른쪽에서 날아오듯 보이는 효과
+    sweep: true,
+    type_glow: true,
+    comet_trail: true,
+    meteor_shower: true,
+  };
+
+  /**
+   * 무작위 후보에 넣어도 되는 효과인지 확인합니다.
+   */
+  function is_sparkle_style_allowed(style_name) {
+    return Boolean(style_name) && !BLOCKED_SPARKLE_STYLES[style_name];
+  }
+
+  root.SPARKLE_STYLE_LIST = Object.values(root.SPARKLE_STYLES).filter(is_sparkle_style_allowed);
+  root.is_sparkle_style_allowed = is_sparkle_style_allowed;
 
   // 공통: 단어가 자리 잡는 시간, 다 나온 뒤 반짝이는 시간, 단어 사이 간격의 범위입니다.
   const WORD_ENTER_MS = 640;
@@ -62,8 +86,11 @@
   const GROUP_STAGGER_MIN_MS = 70;
   // 단어 묶음이 많아도 모든 단어의 등장 시작이 이 시간 안에 끝납니다.
   const SENTENCE_SPREAD_MS = 900;
-  // 첫 단어에 가깝게 들어가 있다가 원래 크기로 빠지는 카메라 배율입니다.
-  const CAMERA_ZOOM = 1.14;
+  /*
+   * 카메라 확대는 끄습니다.
+   * (왼쪽 단어를 중심으로 확대하면 오른쪽 글자가 우측에서 날아오듯 보여서 제외합니다.)
+   */
+  const CAMERA_ZOOM = 1;
   const REDUCED_FADE_MS = 300;
   // 불꽃이 매 화면 느려지는 비율과 한 화면의 길이(초)입니다.
   const SPARK_FRICTION = 0.94;
@@ -334,9 +361,10 @@
 
   /**
    * 단어 하나가 별빛을 받아 빛나며 나타납니다.
-   * glow: 흐림에서 또렷해지며 잠깐 빛납니다. wipe: 빛줄기를 따라 한쪽부터 드러납니다.
+   * glow/wipe 등 mode에 따라 등장 모양이 달라지고, pace > 1이면 등장도 천천히 재생합니다.
    */
-  function reveal_group(group, base_shadow, mode, is_rtl) {
+  function reveal_group(group, base_shadow, mode, is_rtl, pace) {
+    const time_scale = pace > 0 ? pace : 1;
     const shine = "0 0 16px " + rgba(COLOR_WARM, 0.95) + ", 0 0 34px " + rgba(COLOR_GOLD, 0.6);
     if (mode === "wipe") {
       // 글자 그림자가 잘린 네모로 보이지 않게, 드러난 쪽은 그림자 번짐보다 넉넉히 열어 둡니다.
@@ -349,34 +377,34 @@
         { opacity: 1, clipPath: hidden_clip, filter: "brightness(1.8)", textShadow: shine },
         { opacity: 1, clipPath: open_clip, filter: "brightness(1.4)", textShadow: shine, offset: 0.6 },
         { opacity: 1, clipPath: open_clip, filter: "brightness(1)", textShadow: base_shadow },
-      ], { duration: SWEEP_WIPE_MS + 260, easing: "ease-out", fill: "forwards" });
+      ], { duration: (SWEEP_WIPE_MS + 260) * time_scale, easing: "ease-out", fill: "forwards" });
     }
     if (mode === "mist") {
       return group.animate([
         { opacity: 0, transform: "scale(1.06)", filter: "blur(14px) brightness(1.4)", textShadow: "0 0 24px " + rgba(COLOR_WHITE, 0.7) },
         { opacity: 0.85, transform: "scale(1.01)", filter: "blur(2px) brightness(1.2)", textShadow: shine, offset: 0.55 },
         { opacity: 1, transform: "scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
-      ], { duration: WORD_ENTER_MS + 180, easing: "ease-out", fill: "forwards" });
+      ], { duration: (WORD_ENTER_MS + 180) * time_scale, easing: "ease-out", fill: "forwards" });
     }
     if (mode === "pop") {
       return group.animate([
         { opacity: 0, transform: "translateY(0.45em) scale(0.75)", filter: "blur(4px) brightness(1.9)", textShadow: shine },
         { opacity: 1, transform: "translateY(-0.08em) scale(1.09)", filter: "blur(0px) brightness(1.4)", textShadow: shine, offset: 0.45 },
         { opacity: 1, transform: "translateY(0) scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
-      ], { duration: WORD_ENTER_MS - 60, easing: EASE_WORD, fill: "forwards" });
+      ], { duration: (WORD_ENTER_MS - 60) * time_scale, easing: EASE_WORD, fill: "forwards" });
     }
     if (mode === "bloom") {
       return group.animate([
         { opacity: 0, transform: "scale(0.86)", filter: "blur(10px) brightness(1.5)", textShadow: "0 0 26px " + rgba(COLOR_GOLD, 0.85) },
         { opacity: 1, transform: "scale(1.02)", filter: "blur(1px) brightness(1.25)", textShadow: shine, offset: 0.5 },
         { opacity: 1, transform: "scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
-      ], { duration: WORD_ENTER_MS + 120, easing: "ease-out", fill: "forwards" });
+      ], { duration: (WORD_ENTER_MS + 120) * time_scale, easing: "ease-out", fill: "forwards" });
     }
     return group.animate([
       { opacity: 0, transform: "translateY(0.35em) scale(0.9)", filter: "blur(8px) brightness(2)", textShadow: "0 0 0 transparent" },
       { opacity: 1, transform: "translateY(0) scale(1.06)", filter: "blur(0px) brightness(1.6)", textShadow: shine, offset: 0.4 },
       { opacity: 1, transform: "translateY(0) scale(1)", filter: "blur(0px) brightness(1)", textShadow: base_shadow },
-    ], { duration: WORD_ENTER_MS, easing: EASE_WORD, fill: "forwards" });
+    ], { duration: WORD_ENTER_MS * time_scale, easing: EASE_WORD, fill: "forwards" });
   }
 
   /**
@@ -1300,6 +1328,10 @@
       return;
     }
     PLANS[style_name] = plan_maker;
+    // 차단된 사각형·오로라 바탕 효과는 등록만 하고 무작위 목록에는 넣지 않습니다.
+    if (!is_sparkle_style_allowed(style_name)) {
+      return;
+    }
     const key = style_name.toUpperCase();
     root.SPARKLE_STYLES[key] = style_name;
     if (root.SPARKLE_STYLE_LIST.indexOf(style_name) === -1) {
@@ -1441,6 +1473,7 @@
    *   canvas: 그릴 캔버스 (없으면 canvas_host 안에 새로 만듭니다),
    *   canvas_host: 캔버스를 붙일 요소,
    *   burst_anchor: 별 터짐에서 그 위에서 터질 요소(이름표 등),
+   *   pace: 1보다 크면 연출이 그만큼 천천히(스케치 문장 등에서 사용),
    *   language, open_quote, close_quote: 없으면 지금 언어와 칸의 따옴표를 씁니다.
    * }
    */
@@ -1449,6 +1482,8 @@
       try {
         root.stop_sparkle_text(element);
         const options = settings || {};
+        // pace > 1: 실제 시계는 그대로, 연출 시간축만 늘려서 느리게 재생합니다.
+        const pace = Number(options.pace) > 0 ? Number(options.pace) : 1;
         const text = element ? (element.textContent || "").trim() : "";
         if (!text || typeof element.animate !== "function") {
           resolve();
@@ -1509,18 +1544,20 @@
           return false;
         });
 
-        // 카메라: 첫 단어 쪽으로 들어가 있다가, 문장이 채워질수록 끝 단어 쪽으로 따라가며 빠집니다.
-        const first = groups[0];
-        const last = groups[groups.length - 1];
-        state.animations.push(built.camera.animate([
-          { transform: "scale(" + CAMERA_ZOOM + ")", transformOrigin: (first.offsetLeft + first.offsetWidth / 2) + "px " + (first.offsetTop + first.offsetHeight / 2) + "px" },
-          { transform: "scale(1)", transformOrigin: (last.offsetLeft + last.offsetWidth / 2) + "px " + (last.offsetTop + last.offsetHeight / 2) + "px" },
-        ], {
-          duration: Math.max(300, last_reveal + WORD_ENTER_MS - plan.camera_delay),
-          delay: plan.camera_delay,
-          easing: EASE_CAMERA,
-          fill: "both",
-        }));
+        // 카메라 확대가 켜져 있을 때만 움직입니다. (끄면 우측→중앙처럼 보이는 점프를 막습니다.)
+        if (CAMERA_ZOOM > 1 && groups.length) {
+          const first = groups[0];
+          const last = groups[groups.length - 1];
+          state.animations.push(built.camera.animate([
+            { transform: "scale(" + CAMERA_ZOOM + ")", transformOrigin: (first.offsetLeft + first.offsetWidth / 2) + "px " + (first.offsetTop + first.offsetHeight / 2) + "px" },
+            { transform: "scale(1)", transformOrigin: (last.offsetLeft + last.offsetWidth / 2) + "px " + (last.offsetTop + last.offsetHeight / 2) + "px" },
+          ], {
+            duration: Math.max(300, last_reveal + WORD_ENTER_MS - plan.camera_delay) * pace,
+            delay: plan.camera_delay * pace,
+            easing: EASE_CAMERA,
+            fill: "both",
+          }));
+        }
 
         const start_time = performance.now();
 
@@ -1531,7 +1568,8 @@
           if (plays.get(element) !== state) {
             return;
           }
-          const elapsed = now - start_time;
+          // 시간축을 pace로 나누면 캔버스·등장 타이밍이 함께 느려집니다.
+          const elapsed = (now - start_time) / pace;
           ctx.clearRect(0, 0, view.width, view.height);
           ctx.globalCompositeOperation = "lighter";
           plan.draw(ctx, elapsed);
@@ -1540,7 +1578,7 @@
           reveal_times.forEach(function check_reveal(time, group_index) {
             if (!is_revealed[group_index] && elapsed >= time) {
               is_revealed[group_index] = true;
-              state.animations.push(reveal_group(groups[group_index], base_shadow, plan.reveal_mode, is_rtl));
+              state.animations.push(reveal_group(groups[group_index], base_shadow, plan.reveal_mode, is_rtl, pace));
             }
           });
 

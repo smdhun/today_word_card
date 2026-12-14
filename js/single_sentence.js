@@ -191,20 +191,26 @@
 
   /**
    * 등록된 별빛 효과 중 최근 60번 이내에 쓰지 않은 효과를 무작위로 고릅니다.
+   * 오로라·스케치가 같은 목록·쿨다운을 쓰도록 밖으로도 열어 둡니다.
    */
   function pick_random_style(fallback_style) {
-    const all_styles = Array.isArray(root.SPARKLE_STYLE_LIST) && root.SPARKLE_STYLE_LIST.length
+    const raw_styles = Array.isArray(root.SPARKLE_STYLE_LIST) && root.SPARKLE_STYLE_LIST.length
       ? root.SPARKLE_STYLE_LIST
       : [fallback_style || "burst"];
+    // 사각형 오로라·반투명 바탕처럼 제외된 효과는 후보에서 한 번 더 걸러 냅니다.
+    const all_styles = typeof root.is_sparkle_style_allowed === "function"
+      ? raw_styles.filter(root.is_sparkle_style_allowed)
+      : raw_styles;
+    const style_pool = all_styles.length ? all_styles : [fallback_style || "burst"];
     // 전체 효과 수가 10개 이하일 때도 고를 후보가 남도록 최근 기록 길이를 맞춥니다.
-    const cooldown_limit = Math.min(STYLE_COOLDOWN_COUNT, Math.max(0, all_styles.length - 1));
+    const cooldown_limit = Math.min(STYLE_COOLDOWN_COUNT, Math.max(0, style_pool.length - 1));
     const blocked_styles = cooldown_limit > 0 ? recent_style_ids.slice(-cooldown_limit) : [];
     const fresh = blocked_styles.length
-      ? all_styles.filter(function is_not_recent_style(style_name) {
+      ? style_pool.filter(function is_not_recent_style(style_name) {
         return blocked_styles.indexOf(style_name) === -1;
       })
-      : all_styles;
-    const pool = fresh.length ? fresh : all_styles;
+      : style_pool;
+    const pool = fresh.length ? fresh : style_pool;
     const picked = pool[Math.floor(Math.random() * pool.length)];
     recent_style_ids.push(picked);
     if (recent_style_ids.length > STYLE_COOLDOWN_COUNT) {
@@ -212,6 +218,8 @@
     }
     return picked;
   }
+
+  root.pick_sparkle_style = pick_random_style;
 
   /**
    * 고른 칸의 문장을 무작위 별빛 효과로 드러냅니다. 격언이면 문장 뒤에 인물 이름이 나타납니다.

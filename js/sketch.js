@@ -14,6 +14,8 @@
   const FLOAT_JOY_TOP_MAX = 62;
   const FLOAT_JOY_LEFT_MIN = 10;
   const FLOAT_JOY_LEFT_MAX = 86;
+  /* 상단 문장 영역 아래로 캐릭터 중심을 둘 때 남기는 여백(px)입니다. */
+  const FLOAT_JOY_QUOTE_PAD_PX = 18;
   // 목표에 이만큼(%) 가까워지면 다음 목표를 고릅니다. 속도는 유지해 끊김이 없습니다.
   const FLOAT_JOY_RETARGET_DIST = 6;
   // 목표를 바꿀 때 너무 가까운 곳은 피합니다(%).
@@ -27,6 +29,8 @@
   const FLOAT_JOY_POSE_COOLDOWN_MS = 2600;
   // 포즈가 바뀔 때 두 그림을 겹쳐 페이드하는 시간입니다.
   const FLOAT_JOY_POSE_FADE_MS = 750;
+  // 감정 버튼으로 바꿀 때는 더 짧게 교차 페이드합니다.
+  const FLOAT_JOY_MOOD_POSE_FADE_MS = 400;
   const FLOAT_JOY_STAR_VISIBLE_OPACITY = 0.18;
   // 빛 반사 페이드(나타나고 사라지는) 시간과, 켜짐/꺼짐 유지 시간(ms)입니다.
   const FLOAT_JOY_SHINE_FADE_MS = 1600;
@@ -49,16 +53,32 @@
   // 보이는 레이어 인덱스(0/1). 전환 때마다 서로 바꿉니다.
   let float_joy_visible_layer = 0;
   let float_joy_is_pose_fading = false;
-  // 원본 JPG → 원형 방울(외곽 페이드) data URL 캐시입니다. 버전을 바꾸면 예전 캐시를 버립니다.
-  const FLOAT_JOY_POSE_CACHE_VERSION = "bubble2";
+  // 원본 JPG → 원형 방울(외곽 블러·중앙 선명) data URL 캐시입니다. 버전을 바꾸면 예전 캐시를 버립니다.
+  const FLOAT_JOY_POSE_CACHE_VERSION = "bubble3";
   const float_joy_pose_transparent_cache = {};
   let shooting_star_nodes = [];
+  /* 타로 비눗방울: 캐릭터와 같은 떠다님, 안쪽에 타로 카드 */
+  let float_tarot_raf_id = 0;
+  let float_tarot_last_time = 0;
+  let float_tarot_pos = { top: 48, left: 28 };
+  let float_tarot_vel = { top: 0, left: 0 };
+  let float_tarot_target = { top: 48, left: 28 };
+  let float_tarot_shine_timer_id = 0;
+  let float_tarot_card = null;
+  let float_tarot_auto_back_timer_id = 0;
+  let float_tarot_flip_end_timer_id = 0;
+  /* 카드 뒤집기 시간 · 앞면이 보인 뒤 다시 뒷면으로 돌아가는 대기 시간 */
+  const FLOAT_TAROT_FLIP_MS = 700;
+  const FLOAT_TAROT_FACE_HOLD_MS = 3000;
+  const FLOAT_PAIR_MIN_GAP = 16;
   // 비눗방울 테두리: 가는 구간 1~2개가 원을 따라 이동하고, 양끝은 4단 테이퍼로 잇습니다.
   const RIM_RADIUS = 23;
   const RIM_CIRC = 2 * Math.PI * RIM_RADIUS;
   // 기본·가는 두께(직전 대비 50%로 더 가늘어짐).
   const RIM_THICK_PX = 0.645;
   const RIM_THIN_PX = 0.345;
+  // 감정 색 전환 자국 두께: 기본 테두리보다 얇은(가는) 선입니다.
+  const RIM_WIPE_STROKE_PX = RIM_THIN_PX;
   // 두꺼움 → 가늠으로 이어지는 중간 두께 4단계입니다.
   const RIM_TAPER_PX = [0.585, 0.525, 0.465, 0.405];
   const RIM_TAPER_KEYS = ["a", "b", "c", "d"];
@@ -68,11 +88,21 @@
   const RIM_LEN_MAX = 34;
   const RIM_SPEED_MIN = 0.018;
   const RIM_SPEED_MAX = 0.032;
+  // 감정 색 칠할 때 가는 선 속도(한 바퀴 약 0.3초). 평소 떠다니기보다 빠르게 돕니다.
+  const RIM_MOOD_WIPE_SPEED = 0.48;
+  // 테두리 색이 이만큼 진행되면 캐릭터 전환을 시작해, 기다리는 느낌을 줄입니다.
+  const RIM_MOOD_POSE_START_RATIO = 0.18;
   // 두 구간 사이에는 이만큼의 두꺼운 선이 남도록 띄웁니다.
   const RIM_MIN_GAP_BETWEEN = 22;
   // 길이 변화가 급하지 않도록, 목표에 천천히 따라갑니다.
   const RIM_LEN_FOLLOW = 0.00105;
   let rim_base_el = null;
+  let rim_root_el = null;
+  let rim_mood_wipe_el = null;
+  // 가는 테두리가 한 바퀴 돌며 색을 칠하는 진행 상태(없으면 null)입니다.
+  let rim_mood_wipe = null;
+  // 감정 전환이 겹칠 때, 이전 테두리→캐릭터 예약 동작을 무시하기 위한 토큰입니다.
+  let rim_mood_transition_token = 0;
   // 구간별 DOM: out 4개 + travel + in 4개
   let rim_zone_kits = [];
   // 구간별 상태: 시작 위치·길이(스프링)·다음 길이 갱신 시각
@@ -92,36 +122,48 @@
       glow_near: "rgba(255, 236, 190, 0.55)",
       glow_mid: "rgba(245, 194, 107, 0.32)",
       glow_far: "rgba(212, 160, 70, 0.14)",
+      title_tint: "#f5c26b",
+      title_glow: "rgba(245, 194, 107, 0.3)",
     },
     calm: {
       stroke: "rgba(186, 230, 253, 0.92)",
       glow_near: "rgba(186, 230, 253, 0.55)",
       glow_mid: "rgba(125, 211, 252, 0.36)",
       glow_far: "rgba(56, 189, 248, 0.16)",
+      title_tint: "#7dd3fc",
+      title_glow: "rgba(125, 211, 252, 0.32)",
     },
     excited: {
       stroke: "rgba(255, 200, 208, 0.92)",
       glow_near: "rgba(255, 200, 208, 0.55)",
       glow_mid: "rgba(248, 133, 140, 0.36)",
       glow_far: "rgba(244, 114, 182, 0.16)",
+      title_tint: "#f8898c",
+      title_glow: "rgba(248, 133, 140, 0.32)",
     },
     anxious: {
       stroke: "rgba(216, 180, 254, 0.92)",
       glow_near: "rgba(216, 180, 254, 0.55)",
       glow_mid: "rgba(167, 139, 250, 0.36)",
       glow_far: "rgba(139, 92, 246, 0.16)",
+      title_tint: "#c4b0ff",
+      title_glow: "rgba(167, 139, 250, 0.32)",
     },
     tired: {
       stroke: "rgba(167, 220, 200, 0.9)",
       glow_near: "rgba(167, 220, 200, 0.5)",
       glow_mid: "rgba(94, 180, 150, 0.34)",
       glow_far: "rgba(45, 140, 120, 0.14)",
+      title_tint: "#8ecfba",
+      title_glow: "rgba(94, 180, 150, 0.3)",
     },
     sad: {
       stroke: "rgba(165, 180, 230, 0.9)",
       glow_near: "rgba(165, 180, 230, 0.5)",
       glow_mid: "rgba(99, 120, 200, 0.36)",
       glow_far: "rgba(70, 90, 170, 0.16)",
+      title_tint: "#9aabd8",
+      title_glow: "rgba(99, 120, 200, 0.32)",
     },
   };
 
@@ -149,21 +191,56 @@
   }
 
   /**
+   * 상단 문장이 열려 있으면 그 영역 아래로만 캐릭터가 오도록 top 최소값(%)을 계산합니다.
+   */
+  function get_float_joy_live_top_min() {
+    try {
+      const stage = document.getElementById("sketch_stage");
+      const card = document.getElementById("result_card");
+      if (!stage || !card || !card.classList.contains("is_sketch_open")) {
+        return FLOAT_JOY_TOP_MIN;
+      }
+      const stage_rect = stage.getBoundingClientRect();
+      if (stage_rect.height < 1) {
+        return FLOAT_JOY_TOP_MIN;
+      }
+      const card_rect = card.getBoundingClientRect();
+      // 캐릭터 중심 = 문장 하단 + 여백 + 반경. bob 흔들림도 살짝 반영합니다.
+      const min_center_y = card_rect.bottom + FLOAT_JOY_QUOTE_PAD_PX + (FLOAT_JOY_SIZE_PX / 2) + 4;
+      const top_pct = ((min_center_y - stage_rect.top) / stage_rect.height) * 100;
+      const capped = Math.min(top_pct, FLOAT_JOY_TOP_MAX - 6);
+      return Math.max(FLOAT_JOY_TOP_MIN, capped);
+    } catch (error) {
+      console.error("캐릭터 상단 한계를 계산하지 못했습니다.", error);
+      return FLOAT_JOY_TOP_MIN;
+    }
+  }
+
+  /**
    * 우주 안 안전한 범위에서 다음 목표 좌표(%)를 뽑습니다.
    * from_spot이 있으면 너무 가까운 점은 다시 뽑아, 방향이 갑자기 꺾이지 않게 합니다.
    */
-  function pick_random_float_spot(from_spot) {
+  /**
+   * 우주 안 안전한 범위에서 다음 목표 좌표(%)를 뽑습니다.
+   * avoid_spot: 다른 방울(캐릭터/타로)과 너무 가까운 자리는 피합니다.
+   */
+  function pick_random_float_spot(from_spot, avoid_spot) {
+    const top_min = get_float_joy_live_top_min();
     let next_spot = {
-      top: random_between(FLOAT_JOY_TOP_MIN, FLOAT_JOY_TOP_MAX),
+      top: random_between(top_min, FLOAT_JOY_TOP_MAX),
       left: random_between(FLOAT_JOY_LEFT_MIN, FLOAT_JOY_LEFT_MAX),
     };
-    if (!from_spot) {
-      return next_spot;
-    }
     let try_count = 0;
-    while (float_joy_distance(from_spot, next_spot) < FLOAT_JOY_MIN_TARGET_GAP && try_count < 8) {
+    while (try_count < 10) {
+      const is_too_near_from = from_spot
+        && float_joy_distance(from_spot, next_spot) < FLOAT_JOY_MIN_TARGET_GAP;
+      const is_too_near_avoid = avoid_spot
+        && float_joy_distance(avoid_spot, next_spot) < FLOAT_PAIR_MIN_GAP;
+      if (!is_too_near_from && !is_too_near_avoid) {
+        break;
+      }
       next_spot = {
-        top: random_between(FLOAT_JOY_TOP_MIN, FLOAT_JOY_TOP_MAX),
+        top: random_between(top_min, FLOAT_JOY_TOP_MAX),
         left: random_between(FLOAT_JOY_LEFT_MIN, FLOAT_JOY_LEFT_MAX),
       };
       try_count += 1;
@@ -215,27 +292,214 @@
   }
 
   /**
-   * 비눗방울 테두리·광채를 감정 대표색으로 바꿉니다.
+   * 비눗방울 테두리·상단 제목에 감정 대표색을 바로 적용합니다.
    */
   function apply_rim_mood_color(mood_id) {
     try {
-      const wrap = document.getElementById("sketch_float_joy_wrap");
-      if (!wrap) {
-        return;
-      }
       const palette = RIM_MOOD_COLORS[mood_id] || RIM_MOOD_COLORS.joy;
-      wrap.style.setProperty("--rim_stroke", palette.stroke);
-      wrap.style.setProperty("--rim_glow_near", palette.glow_near);
-      wrap.style.setProperty("--rim_glow_mid", palette.glow_mid);
-      wrap.style.setProperty("--rim_glow_far", palette.glow_far);
+      const wrap = document.getElementById("sketch_float_joy_wrap");
+      if (wrap) {
+        wrap.style.setProperty("--rim_stroke", palette.stroke);
+        wrap.style.setProperty("--rim_glow_near", palette.glow_near);
+        wrap.style.setProperty("--rim_glow_mid", palette.glow_mid);
+        wrap.style.setProperty("--rim_glow_far", palette.glow_far);
+      }
+      // 제목은 stage/intro에 있으므로 html 루트에 색 변수를 둡니다.
+      const root_el = document.documentElement;
+      root_el.style.setProperty("--sketch_title_tint", palette.title_tint);
+      root_el.style.setProperty("--sketch_title_glow", palette.title_glow);
     } catch (error) {
-      console.error("비눗방울 테두리 색을 바꾸지 못했습니다.", error);
+      console.error("감정 색을 제목·테두리에 적용하지 못했습니다.", error);
     }
   }
 
   /**
+   * 가는 테두리 색칠 자국을 숨기고 초기 상태로 되돌립니다.
+   */
+  function reset_rim_mood_wipe_visual() {
+    if (rim_root_el) {
+      rim_root_el.classList.remove("is_mood_wiping");
+    }
+    const wrap = document.getElementById("sketch_float_joy_wrap");
+    if (wrap) {
+      wrap.style.removeProperty("--rim_wipe_stroke");
+    }
+    if (!rim_mood_wipe_el) {
+      return;
+    }
+    rim_mood_wipe_el.style.stroke = "transparent";
+    paint_rim_arc(rim_mood_wipe_el, 0, 0, RIM_WIPE_STROKE_PX);
+  }
+
+  /**
+   * 색칠이 끝난 뒤, 테두리 방향·개수 랜덤 전환을 다시 켭니다.
+   */
+  function resume_rim_random_schedule() {
+    const now_ms = window.performance && performance.now ? performance.now() : Date.now();
+    rim_next_dir_at = now_ms + random_between(5000, 12000);
+    rim_next_count_at = now_ms + random_between(6000, 14000);
+  }
+
+  /**
+   * 진행 중이던 감정 테두리 색칠을 취소합니다. (새 감정을 고르면 이전 예약을 버립니다.)
+   */
+  function cancel_rim_mood_wipe() {
+    const was_wiping = Boolean(rim_mood_wipe);
+    rim_mood_wipe = null;
+    reset_rim_mood_wipe_visual();
+    if (was_wiping) {
+      resume_rim_random_schedule();
+    }
+  }
+
+  /**
+   * 가는 테두리가 한 바퀴 돌며 남긴 색 자국을 그립니다.
+   * dir이 +면 시작점에서 시계 방향, -면 반대 방향으로 자국이 길어집니다.
+   */
+  function paint_rim_mood_wipe_trail() {
+    if (!rim_mood_wipe || !rim_mood_wipe_el) {
+      return;
+    }
+    const traveled = Math.min(RIM_CIRC, Math.max(0, rim_mood_wipe.traveled));
+    const origin = rim_mood_wipe.origin_along;
+    if (rim_mood_wipe.dir >= 0) {
+      paint_rim_arc(rim_mood_wipe_el, origin, traveled, RIM_WIPE_STROKE_PX);
+      return;
+    }
+    paint_rim_arc(rim_mood_wipe_el, origin - traveled, traveled, RIM_WIPE_STROKE_PX);
+  }
+
+  /**
+   * 가는 테두리가 한 바퀴를 마치면 전체 테두리 색을 맞추고, 캐릭터 교체를 이어갑니다.
+   */
+  function finish_rim_mood_wipe() {
+    if (!rim_mood_wipe) {
+      return;
+    }
+    const mood_id = rim_mood_wipe.mood_id;
+    const on_done = rim_mood_wipe.on_done;
+    const on_pose_start = rim_mood_wipe.on_pose_start;
+    const has_started_pose = rim_mood_wipe.has_started_pose;
+    rim_mood_wipe = null;
+    apply_rim_mood_color(mood_id);
+    reset_rim_mood_wipe_visual();
+    resume_rim_random_schedule();
+    // 중간에 캐릭터 전환이 안 불렸으면 여기서라도 바꿉니다.
+    if (!has_started_pose && typeof on_pose_start === "function") {
+      on_pose_start();
+    }
+    if (typeof on_done === "function") {
+      on_done();
+    }
+  }
+
+  /**
+   * 지금 돌고 있는 가는 테두리 위치에서 새 감정 색 칠을 시작합니다.
+   * 가는 선이 빠르게 한 바퀴 돌며 색을 남기고, 중간에 on_pose_start·끝나면 on_done을 호출합니다.
+   */
+  function sweep_rim_mood_color(mood_id, hooks) {
+    const sweep_hooks = hooks || {};
+    const on_done = sweep_hooks.on_done;
+    const on_pose_start = sweep_hooks.on_pose_start;
+    try {
+      const palette = RIM_MOOD_COLORS[mood_id] || RIM_MOOD_COLORS.joy;
+      cancel_rim_mood_wipe();
+
+      // 움직임 줄이기면 한 번에 색만 맞추고 바로 다음 단계로 갑니다.
+      if (has_reduced_motion() || !rim_mood_wipe_el || !rim_root_el) {
+        apply_rim_mood_color(mood_id);
+        if (typeof on_pose_start === "function") {
+          on_pose_start();
+        } else if (typeof on_done === "function") {
+          on_done();
+        }
+        return;
+      }
+
+      // 가는 구간이 없으면 기본 상태를 만들어 둡니다.
+      if (!rim_zones.length) {
+        reset_rim_state();
+      }
+
+      // 광채·제목은 먼저 바꾸고, 선 색은 가는 테두리가 돌며 칠합니다.
+      const wrap = document.getElementById("sketch_float_joy_wrap");
+      if (wrap) {
+        wrap.style.setProperty("--rim_glow_near", palette.glow_near);
+        wrap.style.setProperty("--rim_glow_mid", palette.glow_mid);
+        wrap.style.setProperty("--rim_glow_far", palette.glow_far);
+        wrap.style.setProperty("--rim_wipe_stroke", palette.stroke);
+      }
+      const root_el = document.documentElement;
+      root_el.style.setProperty("--sketch_title_tint", palette.title_tint);
+      root_el.style.setProperty("--sketch_title_glow", palette.title_glow);
+
+      const lead_zone = rim_zones[0];
+      const wipe_dir = rim_dir >= 0 ? 1 : -1;
+      rim_mood_wipe_el.style.stroke = palette.stroke;
+      rim_root_el.classList.add("is_mood_wiping");
+      rim_mood_wipe = {
+        mood_id: mood_id,
+        origin_along: lead_zone ? lead_zone.start : 0,
+        traveled: 0,
+        dir: wipe_dir,
+        has_started_pose: false,
+        on_pose_start: on_pose_start,
+        on_done: on_done,
+      };
+      // 색칠하는 동안 방향이 바뀌지 않도록 잠급니다.
+      rim_dir = wipe_dir;
+      rim_next_dir_at = Number.POSITIVE_INFINITY;
+      rim_next_count_at = Number.POSITIVE_INFINITY;
+      paint_rim_mood_wipe_trail();
+    } catch (error) {
+      console.error("테두리 색을 돌리며 바꾸지 못했습니다. 바로 색을 맞춥니다.", error);
+      apply_rim_mood_color(mood_id);
+      cancel_rim_mood_wipe();
+      if (typeof on_pose_start === "function") {
+        on_pose_start();
+      } else if (typeof on_done === "function") {
+        on_done();
+      }
+    }
+  }
+
+  /**
+   * 감정 포즈 목록에서 하나를 고릅니다.
+   * exclude_src가 있으면 바로 직전에 보인 포즈는 빼고 골라, 같은 모습이 연달아 나오지 않게 합니다.
+   */
+  function pick_float_pose_src(exclude_src) {
+    const poses = get_float_joy_pose_srcs();
+    if (!poses.length) {
+      return FLOAT_JOY_SRC;
+    }
+    const current = normalize_pose_src(exclude_src);
+    const other_poses = current
+      ? poses.filter(function is_other_pose(pose_src) {
+          return normalize_pose_src(pose_src) !== current;
+        })
+      : poses.slice();
+    const pool = other_poses.length ? other_poses : poses;
+    return pool[Math.floor(Math.random() * pool.length)] || FLOAT_JOY_SRC;
+  }
+
+  /**
+   * 고른 포즈로 캐릭터를 교차 페이드합니다. (감정 버튼용으로 짧게)
+   */
+  function change_float_pose_after_mood(previous_pose_src) {
+    const next_src = pick_float_pose_src(previous_pose_src);
+    apply_float_joy_pose(next_src, {
+      is_instant: false,
+      fade_ms: FLOAT_JOY_MOOD_POSE_FADE_MS,
+    });
+    float_joy_pose_ready_at = (window.performance && performance.now
+      ? performance.now()
+      : Date.now()) + FLOAT_JOY_POSE_COOLDOWN_MS;
+  }
+
+  /**
    * 비눗방울 안 캐릭터를 고른 감정의 그림으로 바꿉니다.
-   * 유성과 만났을 때도 같은 감정 포즈들만 돌아가게 목록을 바꿉니다.
+   * 다른 감정: 테두리 색이 원을 따라 바뀐 뒤, 가운데 캐릭터가 서서히 바뀝니다.
+   * 같은 감정: 테두리는 그대로 두고 캐릭터만 교차 페이드합니다.
    */
   function set_sketch_float_mood(mood_id) {
     try {
@@ -244,18 +508,29 @@
         console.error("알 수 없는 감정이라 비눗방울 캐릭터를 바꾸지 못했습니다.", mood_id);
         return;
       }
-      if (next_mood === float_mood_id && float_joy_pose_srcs && float_joy_pose_srcs.length) {
+      const previous_pose_src = float_joy_current_pose_src;
+      const is_same_mood = next_mood === float_mood_id && float_joy_pose_srcs && float_joy_pose_srcs.length;
+      float_mood_id = next_mood;
+      rim_mood_transition_token += 1;
+      const transition_token = rim_mood_transition_token;
+
+      // 같은 감정을 다시 누르면 테두리는 두고 캐릭터만 바꿉니다.
+      if (is_same_mood) {
+        cancel_rim_mood_wipe();
+        change_float_pose_after_mood(previous_pose_src);
         return;
       }
-      float_mood_id = next_mood;
+
+      // 감정이 바뀌면 포즈 목록을 새로 읽고, 테두리 색이 조금 진행되면 캐릭터도 같이 바꿉니다.
       float_joy_pose_srcs = null;
-      apply_rim_mood_color(next_mood);
-      const poses = get_float_joy_pose_srcs();
-      const next_src = poses[0] || FLOAT_JOY_SRC;
-      apply_float_joy_pose(next_src, { is_instant: false });
-      float_joy_pose_ready_at = (window.performance && performance.now
-        ? performance.now()
-        : Date.now()) + FLOAT_JOY_POSE_COOLDOWN_MS;
+      sweep_rim_mood_color(next_mood, {
+        on_pose_start: function on_rim_pose_start() {
+          if (transition_token !== rim_mood_transition_token) {
+            return;
+          }
+          change_float_pose_after_mood(previous_pose_src);
+        },
+      });
     } catch (error) {
       console.error("비눗방울 캐릭터를 감정에 맞게 바꾸지 못했습니다. 다시 골라 주세요.", error);
     }
@@ -329,8 +604,9 @@
   }
 
   /**
-   * 정사각 이미지를 원형으로 자르고, 바깥으로 갈수록 투명해지게 합니다.
-   * 배경을 색으로 지우지 않고, 비눗방울 모양으로만 테두리를 흐리게 합니다.
+   * 정사각 이미지에 3D 비눗방울 깊이를 넣습니다.
+   * 바깥은 흐리게, 가운데로 올수록 선명해지고, 맨 가장자리는 투명하게 녹습니다.
+   * (유리구슬을 가까이서 보면 테두리는 뿌옇고 중심만 또렷한 것과 같습니다.)
    */
   function apply_bubble_circle_fade(canvas) {
     try {
@@ -343,21 +619,78 @@
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width, height) / 2;
-      // 방울 안은 배경으로 채우고, 맨 바깥 테두리만 점점 희미해집니다.
-      const gradient = ctx.createRadialGradient(
+      const blur_px = Math.max(2.5, radius * 0.058);
+
+      // 1) 선명한 원본을 따로 보관합니다.
+      const sharp = document.createElement("canvas");
+      sharp.width = width;
+      sharp.height = height;
+      const sharp_ctx = sharp.getContext("2d");
+      if (!sharp_ctx) {
+        return;
+      }
+      sharp_ctx.drawImage(canvas, 0, 0);
+
+      // 2) 같은 그림을 살짝 크게 블러해, 외곽용 레이어를 만듭니다.
+      const blur = document.createElement("canvas");
+      blur.width = width;
+      blur.height = height;
+      const blur_ctx = blur.getContext("2d");
+      if (!blur_ctx) {
+        return;
+      }
+      blur_ctx.filter = "blur(" + blur_px.toFixed(2) + "px)";
+      blur_ctx.drawImage(sharp, 0, 0);
+      blur_ctx.filter = "none";
+
+      // 3) 선명 레이어는 가운데만 남기고, 바깥으로 갈수록 지웁니다.
+      const sharp_masked = document.createElement("canvas");
+      sharp_masked.width = width;
+      sharp_masked.height = height;
+      const sharp_mask_ctx = sharp_masked.getContext("2d");
+      if (!sharp_mask_ctx) {
+        return;
+      }
+      sharp_mask_ctx.drawImage(sharp, 0, 0);
+      const focus_mask = sharp_mask_ctx.createRadialGradient(
         cx,
         cy,
-        radius * 0.7,
+        radius * 0.16,
+        cx,
+        cy,
+        radius * 0.9
+      );
+      focus_mask.addColorStop(0, "rgba(0, 0, 0, 1)");
+      focus_mask.addColorStop(0.38, "rgba(0, 0, 0, 1)");
+      focus_mask.addColorStop(0.68, "rgba(0, 0, 0, 0.55)");
+      focus_mask.addColorStop(0.88, "rgba(0, 0, 0, 0.12)");
+      focus_mask.addColorStop(1, "rgba(0, 0, 0, 0)");
+      sharp_mask_ctx.globalCompositeOperation = "destination-in";
+      sharp_mask_ctx.fillStyle = focus_mask;
+      sharp_mask_ctx.fillRect(0, 0, width, height);
+
+      // 4) 아래: 흐린 층, 위: 가운데 선명 층을 겹칩니다.
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(blur, 0, 0);
+      ctx.drawImage(sharp_masked, 0, 0);
+
+      // 5) 맨 바깥은 알파를 줄여 우주 배경에 자연스럽게 녹입니다.
+      const edge_mask = ctx.createRadialGradient(
+        cx,
+        cy,
+        radius * 0.52,
         cx,
         cy,
         radius
       );
-      gradient.addColorStop(0, "rgba(0, 0, 0, 1)");
-      gradient.addColorStop(0.72, "rgba(0, 0, 0, 1)");
-      gradient.addColorStop(0.9, "rgba(0, 0, 0, 0.5)");
-      gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+      edge_mask.addColorStop(0, "rgba(0, 0, 0, 1)");
+      edge_mask.addColorStop(0.55, "rgba(0, 0, 0, 1)");
+      edge_mask.addColorStop(0.76, "rgba(0, 0, 0, 0.72)");
+      edge_mask.addColorStop(0.9, "rgba(0, 0, 0, 0.28)");
+      edge_mask.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.globalCompositeOperation = "destination-in";
-      ctx.fillStyle = gradient;
+      ctx.fillStyle = edge_mask;
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.closePath();
@@ -426,6 +759,9 @@
   function apply_float_joy_pose(original_src, options) {
     const pose_options = options || {};
     const is_instant = Boolean(pose_options.is_instant);
+    const fade_ms = Number(pose_options.fade_ms) > 0
+      ? Number(pose_options.fade_ms)
+      : FLOAT_JOY_POSE_FADE_MS;
     const pose_src = normalize_pose_src(original_src) || original_src || FLOAT_JOY_SRC;
     float_joy_current_pose_src = pose_src;
     make_pose_background_transparent(pose_src, function on_transparent_ready(transparent_src) {
@@ -442,6 +778,8 @@
 
       // 첫 배치이거나 움직임 줄이기면 바로 바꿉니다.
       if (is_instant || has_reduced_motion() || !shown.getAttribute("src")) {
+        shown.style.transitionDuration = "";
+        hidden.style.transitionDuration = "";
         shown.setAttribute("src", transparent_src);
         shown.classList.add("is_pose_visible");
         hidden.classList.remove("is_pose_visible");
@@ -452,6 +790,9 @@
 
       // 새 포즈를 숨은 장에 올린 뒤, 투명도를 바꿔 겹쳐 보이게 합니다.
       float_joy_is_pose_fading = true;
+      const fade_sec = (fade_ms / 1000).toFixed(2) + "s";
+      shown.style.transitionDuration = fade_sec;
+      hidden.style.transitionDuration = fade_sec;
       hidden.setAttribute("src", transparent_src);
       void hidden.offsetWidth;
       hidden.classList.add("is_pose_visible");
@@ -463,23 +804,21 @@
         if (old_layer && !old_layer.classList.contains("is_pose_visible")) {
           old_layer.removeAttribute("src");
         }
-      }, FLOAT_JOY_POSE_FADE_MS);
+        if (shown) {
+          shown.style.transitionDuration = "";
+        }
+        if (hidden) {
+          hidden.style.transitionDuration = "";
+        }
+      }, fade_ms);
     });
   }
 
   /**
-   * 지금과 다른 기쁨 포즈 주소를 고릅니다.
+   * 지금과 다른 포즈 주소를 고릅니다. (유성 충돌 등에서 재사용)
    */
   function pick_other_float_joy_pose(current_src) {
-    const poses = get_float_joy_pose_srcs();
-    const current = normalize_pose_src(current_src);
-    const other_poses = poses.filter(function is_other_pose(pose_src) {
-      return normalize_pose_src(pose_src) !== current;
-    });
-    if (!other_poses.length) {
-      return poses[0] || FLOAT_JOY_SRC;
-    }
-    return other_poses[Math.floor(Math.random() * other_poses.length)];
+    return pick_float_pose_src(current_src);
   }
 
   /**
@@ -597,11 +936,16 @@
   function bind_rim_elements() {
     const rim_root = document.querySelector(".sketch_float_joy_rim");
     if (!rim_root) {
+      rim_root_el = null;
       rim_base_el = null;
+      rim_mood_wipe_el = null;
       rim_zone_kits = [];
       return;
     }
+    rim_root_el = rim_root;
     rim_base_el = rim_root.querySelector(".rim_base");
+    rim_mood_wipe_el = rim_root.querySelector(".rim_mood_wipe");
+    reset_rim_mood_wipe_visual();
     const zone_roots = rim_root.querySelectorAll(".rim_zone");
     rim_zone_kits = [];
     for (let i = 0; i < zone_roots.length; i += 1) {
@@ -756,23 +1100,31 @@
 
   /**
    * 가는 구간 길이를 부드럽게 늘였다 줄이고, 1~2개가 테두리를 따라 돌게 합니다.
+   * 감정 색 전환 중이면 같은 이동량만큼 가는 선 자국도 늘립니다.
    */
   function tick_rim_thickness_point(dt_ms, now_ms) {
     try {
       if (!rim_base_el || !rim_zone_kits.length || !rim_zones.length || has_reduced_motion()) {
         return;
       }
-      if (now_ms >= rim_next_dir_at) {
-        rim_dir = Math.random() < 0.5 ? 1 : -1;
-        rim_speed = random_between(RIM_SPEED_MIN, RIM_SPEED_MAX);
-        rim_next_dir_at = now_ms + random_between(5000, 12000);
-      }
-      if (now_ms >= rim_next_count_at) {
-        roll_rim_zone_count(now_ms);
+      // 색칠 중에는 방향·개수를 바꾸지 않아, 가는 선이 한 바퀴를 끝까지 돕니다.
+      if (!rim_mood_wipe) {
+        if (now_ms >= rim_next_dir_at) {
+          rim_dir = Math.random() < 0.5 ? 1 : -1;
+          rim_speed = random_between(RIM_SPEED_MIN, RIM_SPEED_MAX);
+          rim_next_dir_at = now_ms + random_between(5000, 12000);
+        }
+        if (now_ms >= rim_next_count_at) {
+          roll_rim_zone_count(now_ms);
+        }
+      } else {
+        rim_dir = rim_mood_wipe.dir;
       }
 
       const len_cap = get_rim_len_cap_for_count(rim_active_count);
-      const move = rim_dir * rim_speed * dt_ms;
+      // 감정 색 칠 중에는 평소보다 빠르게 돌아, 전환 대기 시간을 줄입니다.
+      const move_speed = rim_mood_wipe ? RIM_MOOD_WIPE_SPEED : rim_speed;
+      const move = rim_dir * move_speed * dt_ms;
       const active_zones = [];
 
       for (let i = 0; i < rim_active_count; i += 1) {
@@ -792,6 +1144,25 @@
       }
 
       paint_rim_base_gaps(active_zones);
+
+      // 가는 테두리가 움직인 만큼 새 감정 색 자국을 늘립니다.
+      if (rim_mood_wipe) {
+        rim_mood_wipe.traveled += Math.abs(move);
+        paint_rim_mood_wipe_trail();
+        // 색이 조금 번지면 캐릭터 전환을 시작해, 테두리와 겹쳐 보이게 합니다.
+        if (
+          !rim_mood_wipe.has_started_pose &&
+          rim_mood_wipe.traveled >= RIM_CIRC * RIM_MOOD_POSE_START_RATIO
+        ) {
+          rim_mood_wipe.has_started_pose = true;
+          if (typeof rim_mood_wipe.on_pose_start === "function") {
+            rim_mood_wipe.on_pose_start();
+          }
+        }
+        if (rim_mood_wipe.traveled >= RIM_CIRC) {
+          finish_rim_mood_wipe();
+        }
+      }
     } catch (error) {
       console.error("비눗방울 테두리 두께 지점을 움직이지 못했습니다.", error);
     }
@@ -811,6 +1182,8 @@
     rim_speed = random_between(RIM_SPEED_MIN, RIM_SPEED_MAX);
     rim_next_dir_at = 0;
     rim_next_count_at = 0;
+    // 스케치를 다시 열면 진행 중이던 색칠도 초기화합니다.
+    cancel_rim_mood_wipe();
   }
 
   /**
@@ -833,7 +1206,7 @@
       tick_rim_thickness_point(dt_ms, timestamp);
 
       if (float_joy_distance(float_joy_pos, float_joy_target) < FLOAT_JOY_RETARGET_DIST) {
-        float_joy_target = pick_random_float_spot(float_joy_pos);
+        float_joy_target = pick_random_float_spot(float_joy_pos, float_tarot_pos);
       }
 
       const frame_scale = dt_ms / 16.67;
@@ -852,24 +1225,39 @@
       float_joy_pos.left += float_joy_vel.left * dt_ms;
       float_joy_pos.top += float_joy_vel.top * dt_ms;
 
+      // 상단 문장 영역에는 들어가지 않도록 top 하한을 매 프레임 다시 읽습니다.
+      const live_top_min = get_float_joy_live_top_min();
+      if (float_joy_target.top < live_top_min) {
+        float_joy_target.top = live_top_min + random_between(2, 8);
+      }
+
       // 가장자리에서는 속도를 반대로 살짝 꺾어, 벽에 부딪혀 멈추는 느낌이 없게 합니다.
       if (float_joy_pos.left < FLOAT_JOY_LEFT_MIN) {
         float_joy_pos.left = FLOAT_JOY_LEFT_MIN;
         float_joy_vel.left = Math.abs(float_joy_vel.left) * 0.6;
-        float_joy_target = pick_random_float_spot(float_joy_pos);
+        float_joy_target = pick_random_float_spot(float_joy_pos, float_tarot_pos);
       } else if (float_joy_pos.left > FLOAT_JOY_LEFT_MAX) {
         float_joy_pos.left = FLOAT_JOY_LEFT_MAX;
         float_joy_vel.left = -Math.abs(float_joy_vel.left) * 0.6;
-        float_joy_target = pick_random_float_spot(float_joy_pos);
+        float_joy_target = pick_random_float_spot(float_joy_pos, float_tarot_pos);
       }
-      if (float_joy_pos.top < FLOAT_JOY_TOP_MIN) {
-        float_joy_pos.top = FLOAT_JOY_TOP_MIN;
+      if (float_joy_pos.top < live_top_min) {
+        float_joy_pos.top = live_top_min;
         float_joy_vel.top = Math.abs(float_joy_vel.top) * 0.6;
-        float_joy_target = pick_random_float_spot(float_joy_pos);
+        float_joy_target = pick_random_float_spot(float_joy_pos, float_tarot_pos);
       } else if (float_joy_pos.top > FLOAT_JOY_TOP_MAX) {
         float_joy_pos.top = FLOAT_JOY_TOP_MAX;
         float_joy_vel.top = -Math.abs(float_joy_vel.top) * 0.6;
-        float_joy_target = pick_random_float_spot(float_joy_pos);
+        float_joy_target = pick_random_float_spot(float_joy_pos, float_tarot_pos);
+      }
+
+      // 타로 방울과 너무 가까우면 살짝 밀어냅니다.
+      if (float_joy_distance(float_joy_pos, float_tarot_pos) < FLOAT_PAIR_MIN_GAP * 0.85) {
+        const dx = float_joy_pos.left - float_tarot_pos.left;
+        const dy = float_joy_pos.top - float_tarot_pos.top;
+        const dist = Math.max(0.001, Math.hypot(dx, dy));
+        float_joy_pos.left += (dx / dist) * 0.08;
+        float_joy_pos.top += (dy / dist) * 0.08;
       }
 
       float_wrap.style.left = float_joy_pos.left.toFixed(3) + "%";
@@ -952,7 +1340,8 @@
       joy_layers[0].classList.add("is_pose_visible");
       joy_layers[1].classList.remove("is_pose_visible");
       joy_layers[1].removeAttribute("src");
-      const start_pose = get_float_joy_pose_srcs()[0] || FLOAT_JOY_SRC;
+      // 처음 등장하는 캐릭터 모양은 감정 포즈 중 랜덤으로 고릅니다.
+      const start_pose = pick_float_pose_src(null);
       apply_float_joy_pose(start_pose, { is_instant: true });
       for (let i = 0; i < joy_layers.length; i += 1) {
         joy_layers[i].width = FLOAT_JOY_SIZE_PX;
@@ -974,15 +1363,1174 @@
     }
   }
 
+  /**
+   * 타로 태그에서 쓰는 덮인 뒷면 그림 경로입니다.
+   * (문양 없는 남색 뒷면 — 방울 안에서도 같은 이미지를 씁니다.)
+   */
+  function get_float_tarot_back_src() {
+    const folder = root.TAROT_FOLDER || "images/tarot/";
+    return folder + "back_plain.jpg?v=20261123az";
+  }
+
+  /**
+   * 타로 방울 뒤집기·자동 뒷면 타이머를 모두 멈춥니다.
+   */
+  function clear_float_tarot_flip_timers() {
+    window.clearTimeout(float_tarot_auto_back_timer_id);
+    window.clearTimeout(float_tarot_flip_end_timer_id);
+    float_tarot_auto_back_timer_id = 0;
+    float_tarot_flip_end_timer_id = 0;
+  }
+
+  /**
+   * 앞면이 일정 시간 보이면 다시 뒷면으로 뒤집히게 예약합니다.
+   */
+  function schedule_float_tarot_auto_back() {
+    window.clearTimeout(float_tarot_auto_back_timer_id);
+    float_tarot_auto_back_timer_id = window.setTimeout(function on_float_tarot_hold_end() {
+      float_tarot_auto_back_timer_id = 0;
+      flip_float_tarot_to_back();
+    }, FLOAT_TAROT_FACE_HOLD_MS);
+  }
+
+  /**
+   * 앞면 이미지에 뽑힌 카드 그림을 넣습니다. (뒤집기와 별개)
+   */
+  function paint_float_tarot_face_image(card) {
+    const face_image = document.getElementById("sketch_float_tarot_card");
+    if (!face_image || !card) {
+      return;
+    }
+    float_tarot_card = card;
+    const src = typeof root.tarot_face_src === "function"
+      ? root.tarot_face_src(card)
+      : ((root.TAROT_FOLDER || "images/tarot/") + card.file);
+    face_image.src = src;
+    face_image.alt = card.name ? (card.name + " 카드") : "";
+    if (typeof root.prepare_tarot_face === "function") {
+      root.prepare_tarot_face(card).then(function on_ready_face(ready_src) {
+        if (float_tarot_card === card && ready_src && face_image.src !== ready_src) {
+          face_image.src = ready_src;
+        }
+      }).catch(function on_face_failed() {
+        // 번역 그림이 없어도 한국어 그림으로 충분합니다.
+      });
+    }
+  }
+
+  /**
+   * 타로 비눗방울을 뒷면으로 둡니다. (즉시, 애니메이션 없음 — 초기 배치용)
+   */
+  function set_float_tarot_card_back() {
+    try {
+      clear_float_tarot_flip_timers();
+      const flipper = document.getElementById("sketch_float_tarot_flipper");
+      const back_image = document.getElementById("sketch_float_tarot_back");
+      const face_image = document.getElementById("sketch_float_tarot_card");
+      float_tarot_card = null;
+      if (flipper) {
+        flipper.classList.remove("is_face_up");
+      }
+      if (back_image) {
+        back_image.src = get_float_tarot_back_src();
+        back_image.alt = "타로 카드 뒷면";
+      }
+      if (face_image) {
+        face_image.src = get_float_tarot_back_src();
+        face_image.alt = "";
+      }
+    } catch (error) {
+      console.error("타로 비눗방울 뒷면을 보여 주지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 앞면 → 뒷면으로 카드 뒤집기 효과를 재생합니다.
+   */
+  function flip_float_tarot_to_back() {
+    try {
+      window.clearTimeout(float_tarot_auto_back_timer_id);
+      float_tarot_auto_back_timer_id = 0;
+      const flipper = document.getElementById("sketch_float_tarot_flipper");
+      if (!flipper) {
+        set_float_tarot_card_back();
+        return;
+      }
+      if (!flipper.classList.contains("is_face_up")) {
+        float_tarot_card = null;
+        return;
+      }
+      flipper.classList.remove("is_face_up");
+      window.clearTimeout(float_tarot_flip_end_timer_id);
+      const settle_ms = has_reduced_motion() ? 0 : FLOAT_TAROT_FLIP_MS;
+      float_tarot_flip_end_timer_id = window.setTimeout(function on_flip_back_done() {
+        float_tarot_flip_end_timer_id = 0;
+        float_tarot_card = null;
+        const face_image = document.getElementById("sketch_float_tarot_card");
+        if (face_image) {
+          face_image.alt = "";
+        }
+      }, settle_ms);
+    } catch (error) {
+      console.error("타로 비눗방울을 뒷면으로 뒤집지 못했습니다.", error);
+      set_float_tarot_card_back();
+    }
+  }
+
+  /**
+   * 뒷면 → 앞면(타로 캐릭터)으로 카드 뒤집기 효과를 재생합니다.
+   * 이미 앞면이면 그림만 바꾸고, 자동 뒷면 타이머를 다시 겁니다.
+   */
+  function set_float_tarot_card_face(card) {
+    try {
+      const flipper = document.getElementById("sketch_float_tarot_flipper");
+      const face_image = document.getElementById("sketch_float_tarot_card");
+      if (!flipper || !face_image || !card) {
+        return;
+      }
+      paint_float_tarot_face_image(card);
+      window.clearTimeout(float_tarot_flip_end_timer_id);
+      float_tarot_flip_end_timer_id = 0;
+
+      if (flipper.classList.contains("is_face_up")) {
+        // 이미 열려 있으면 캐릭터만 갈아끼우고 대기 시간을 연장합니다.
+        schedule_float_tarot_auto_back();
+        return;
+      }
+
+      // 그림이 붙은 뒤 한 프레임 쉬고 뒤집으면 빈 면이 덜 보입니다.
+      window.requestAnimationFrame(function on_ready_to_flip_face() {
+        try {
+          flipper.classList.add("is_face_up");
+          schedule_float_tarot_auto_back();
+        } catch (error) {
+          console.error("타로 비눗방울을 앞면으로 뒤집지 못했습니다.", error);
+        }
+      });
+    } catch (error) {
+      console.error("타로 비눗방울 그림을 바꾸지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 타로 비눗방울을 우주에 두고 떠다니게 합니다.
+   * 처음에는 뒷면만 두고, 터치하면 앞면이 열립니다.
+   */
+  function place_float_tarot() {
+    try {
+      const float_wrap = document.getElementById("sketch_float_tarot_wrap");
+      const card_image = document.getElementById("sketch_float_tarot_card");
+      if (!float_wrap || !card_image) {
+        return;
+      }
+      if (float_tarot_raf_id) {
+        window.cancelAnimationFrame(float_tarot_raf_id);
+        float_tarot_raf_id = 0;
+      }
+      window.clearTimeout(float_tarot_shine_timer_id);
+      float_wrap.classList.remove("is_shine_on");
+
+      float_tarot_pos = pick_random_float_spot(null, float_joy_pos);
+      float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      float_tarot_vel = {
+        left: random_between(-FLOAT_JOY_MAX_SPEED * 0.35, FLOAT_JOY_MAX_SPEED * 0.35),
+        top: random_between(-FLOAT_JOY_MAX_SPEED * 0.35, FLOAT_JOY_MAX_SPEED * 0.35),
+      };
+      float_tarot_last_time = 0;
+
+      float_wrap.style.width = FLOAT_JOY_SIZE_PX + "px";
+      float_wrap.style.height = FLOAT_JOY_SIZE_PX + "px";
+      float_wrap.style.transition = "none";
+      float_wrap.style.left = float_tarot_pos.left.toFixed(3) + "%";
+      float_wrap.style.top = float_tarot_pos.top.toFixed(3) + "%";
+
+      // 뽑기 전에는 뒷면만 보여 줍니다. (터치 시 앞면으로 바뀝니다.)
+      set_float_tarot_card_back();
+
+      if (has_reduced_motion()) {
+        return;
+      }
+      schedule_float_tarot_shine(float_wrap, false);
+      float_tarot_raf_id = window.requestAnimationFrame(tick_float_tarot);
+    } catch (error) {
+      console.error("스케치 타로 비눗방울을 배치하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 타로 방울 빛 반사를 켰다 끕니다.
+   */
+  function schedule_float_tarot_shine(float_wrap, is_turn_on) {
+    try {
+      window.clearTimeout(float_tarot_shine_timer_id);
+      if (!float_wrap || has_reduced_motion()) {
+        if (float_wrap) {
+          float_wrap.classList.remove("is_shine_on");
+        }
+        return;
+      }
+      if (is_turn_on) {
+        float_wrap.classList.add("is_shine_on");
+        const hold_ms = Math.round(random_between(FLOAT_JOY_SHINE_ON_MIN_MS, FLOAT_JOY_SHINE_ON_MAX_MS));
+        float_tarot_shine_timer_id = window.setTimeout(function turn_tarot_shine_off() {
+          schedule_float_tarot_shine(float_wrap, false);
+        }, FLOAT_JOY_SHINE_FADE_MS + hold_ms);
+        return;
+      }
+      float_wrap.classList.remove("is_shine_on");
+      const wait_ms = Math.round(random_between(FLOAT_JOY_SHINE_OFF_MIN_MS, FLOAT_JOY_SHINE_OFF_MAX_MS));
+      float_tarot_shine_timer_id = window.setTimeout(function turn_tarot_shine_on() {
+        schedule_float_tarot_shine(float_wrap, true);
+      }, FLOAT_JOY_SHINE_FADE_MS + wait_ms);
+    } catch (error) {
+      console.error("타로 비눗방울 빛 반사를 맞추지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 타로 비눗방울을 매 프레임 떠다니게 합니다.
+   */
+  function tick_float_tarot(timestamp) {
+    try {
+      const float_wrap = document.getElementById("sketch_float_tarot_wrap");
+      if (!float_wrap || has_reduced_motion()) {
+        float_tarot_raf_id = 0;
+        return;
+      }
+      if (!float_tarot_last_time) {
+        float_tarot_last_time = timestamp;
+      }
+      const dt_ms = Math.min(32, Math.max(0, timestamp - float_tarot_last_time));
+      float_tarot_last_time = timestamp;
+
+      if (float_joy_distance(float_tarot_pos, float_tarot_target) < FLOAT_JOY_RETARGET_DIST) {
+        float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      }
+
+      const frame_scale = dt_ms / 16.67;
+      float_tarot_vel.left += (float_tarot_target.left - float_tarot_pos.left) * FLOAT_JOY_STEER * dt_ms;
+      float_tarot_vel.top += (float_tarot_target.top - float_tarot_pos.top) * FLOAT_JOY_STEER * dt_ms;
+      float_tarot_vel.left *= Math.pow(FLOAT_JOY_FRICTION, frame_scale);
+      float_tarot_vel.top *= Math.pow(FLOAT_JOY_FRICTION, frame_scale);
+
+      const speed = Math.sqrt(
+        float_tarot_vel.left * float_tarot_vel.left + float_tarot_vel.top * float_tarot_vel.top
+      );
+      if (speed > FLOAT_JOY_MAX_SPEED) {
+        const scale = FLOAT_JOY_MAX_SPEED / speed;
+        float_tarot_vel.left *= scale;
+        float_tarot_vel.top *= scale;
+      }
+
+      float_tarot_pos.left += float_tarot_vel.left * dt_ms;
+      float_tarot_pos.top += float_tarot_vel.top * dt_ms;
+
+      const live_top_min = get_float_joy_live_top_min();
+      if (float_tarot_target.top < live_top_min) {
+        float_tarot_target.top = live_top_min + random_between(2, 8);
+      }
+      if (float_tarot_pos.left < FLOAT_JOY_LEFT_MIN) {
+        float_tarot_pos.left = FLOAT_JOY_LEFT_MIN;
+        float_tarot_vel.left = Math.abs(float_tarot_vel.left) * 0.6;
+        float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      } else if (float_tarot_pos.left > FLOAT_JOY_LEFT_MAX) {
+        float_tarot_pos.left = FLOAT_JOY_LEFT_MAX;
+        float_tarot_vel.left = -Math.abs(float_tarot_vel.left) * 0.6;
+        float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      }
+      if (float_tarot_pos.top < live_top_min) {
+        float_tarot_pos.top = live_top_min;
+        float_tarot_vel.top = Math.abs(float_tarot_vel.top) * 0.6;
+        float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      } else if (float_tarot_pos.top > FLOAT_JOY_TOP_MAX) {
+        float_tarot_pos.top = FLOAT_JOY_TOP_MAX;
+        float_tarot_vel.top = -Math.abs(float_tarot_vel.top) * 0.6;
+        float_tarot_target = pick_random_float_spot(float_tarot_pos, float_joy_pos);
+      }
+
+      if (float_joy_distance(float_tarot_pos, float_joy_pos) < FLOAT_PAIR_MIN_GAP * 0.85) {
+        const dx = float_tarot_pos.left - float_joy_pos.left;
+        const dy = float_tarot_pos.top - float_joy_pos.top;
+        const dist = Math.max(0.001, Math.hypot(dx, dy));
+        float_tarot_pos.left += (dx / dist) * 0.08;
+        float_tarot_pos.top += (dy / dist) * 0.08;
+      }
+
+      float_wrap.style.left = float_tarot_pos.left.toFixed(3) + "%";
+      float_wrap.style.top = float_tarot_pos.top.toFixed(3) + "%";
+      float_tarot_raf_id = window.requestAnimationFrame(tick_float_tarot);
+    } catch (error) {
+      float_tarot_raf_id = 0;
+      console.error("스케치 타로 비눗방울 움직임을 이어가지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 비눗방울 터치 버튼을 한 번만 연결합니다.
+   * 누르면 app.js가 오로라의 '새로운 문장 보기'와 같은 길로 문장을 뽑습니다.
+   */
+  function bind_float_joy_tap() {
+    try {
+      const hit_button = document.getElementById("sketch_float_joy_hit");
+      if (!hit_button || hit_button.dataset.bound === "1") {
+        return;
+      }
+      hit_button.dataset.bound = "1";
+      hit_button.addEventListener("click", function on_float_joy_hit_click(event) {
+        try {
+          if (event) {
+            event.preventDefault();
+            // 빈 공간 클릭으로 문장이 접히지 않게 막습니다.
+            event.stopPropagation();
+          }
+          if (document.documentElement.dataset.design !== (root.DESIGN_SKETCH || "sketch")) {
+            return;
+          }
+          if (typeof root.on_sketch_bubble_tap === "function") {
+            root.on_sketch_bubble_tap();
+          }
+        } catch (error) {
+          console.error("비눗방울 터치를 처리하지 못했습니다. 다시 눌러 주세요.", error);
+        }
+      });
+    } catch (error) {
+      console.error("비눗방울 터치 버튼을 연결하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 타로 비눗방울 터치를 한 번만 연결합니다.
+   * 누르면 app.js가 타로 '오늘의 질문'을 상단에 펼칩니다.
+   */
+  function bind_float_tarot_tap() {
+    try {
+      const hit_button = document.getElementById("sketch_float_tarot_hit");
+      if (!hit_button || hit_button.dataset.bound === "1") {
+        return;
+      }
+      hit_button.dataset.bound = "1";
+      hit_button.addEventListener("click", function on_float_tarot_hit_click(event) {
+        try {
+          if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          if (document.documentElement.dataset.design !== (root.DESIGN_SKETCH || "sketch")) {
+            return;
+          }
+          if (typeof root.on_sketch_tarot_bubble_tap === "function") {
+            root.on_sketch_tarot_bubble_tap();
+          }
+        } catch (error) {
+          console.error("타로 비눗방울 터치를 처리하지 못했습니다. 다시 눌러 주세요.", error);
+        }
+      });
+    } catch (error) {
+      console.error("타로 비눗방울 터치 버튼을 연결하지 못했습니다.", error);
+    }
+  }
+
+  // 접힌 문장 비눗방울(작은 방울) 설정입니다.
+  const QUOTE_BUBBLE_SIZE_PX = 26;
+  const QUOTE_BUBBLE_MAX = 30;
+  /* 상단↔하단 물방울 이동 시간(ms). 조금 더 느리게 오르내립니다. */
+  const QUOTE_BUBBLE_FLY_MS = 1900;
+  /* 20개를 펼칠 수 있도록 하단 띠를 조금 넓힙니다. */
+  const QUOTE_BUBBLE_TOP_MIN = 64;
+  const QUOTE_BUBBLE_TOP_MAX = 84;
+  const QUOTE_BUBBLE_LEFT_MIN = 8;
+  const QUOTE_BUBBLE_LEFT_MAX = 92;
+  /* 두 원 중심 거리 기준: 겹침 비율 = (지름 - 거리) / 지름. 30% 이상이면 밀어냅니다. */
+  const QUOTE_BUBBLE_OVERLAP_LIMIT = 0.3;
+  const QUOTE_BUBBLE_SPOT_TRIES = 32;
+  /* 밀어내기 세기·프레임당 최대 이동(px). 값이 클수록 멀리·빠르게 벌어집니다. */
+  const QUOTE_BUBBLE_SEP_STRENGTH = 0.14;
+  const QUOTE_BUBBLE_SEP_MAX_PUSH_PX = 0.55;
+  const quote_bubble_nodes = [];
+  let quote_bubble_sep_frame = 0;
+  let is_quote_bubble_sep_running = false;
+
+  /**
+   * 문장 비눗방울을 담는 레이어를 가져옵니다.
+   */
+  function get_quote_bubble_layer() {
+    return document.getElementById("sketch_quote_bubbles");
+  }
+
+  /**
+   * 겹침 30% 미만이 되려면 필요한 최소 중심 거리(px)입니다.
+   */
+  function quote_bubble_min_distance_px() {
+    return QUOTE_BUBBLE_SIZE_PX * (1 - QUOTE_BUBBLE_OVERLAP_LIMIT);
+  }
+
+  /**
+   * 방울 자리(%)를 허용 범위 안으로 가둡니다.
+   */
+  function clamp_quote_bubble_spot(spot) {
+    return {
+      left: Math.max(QUOTE_BUBBLE_LEFT_MIN, Math.min(QUOTE_BUBBLE_LEFT_MAX, spot.left)),
+      top: Math.max(QUOTE_BUBBLE_TOP_MIN, Math.min(QUOTE_BUBBLE_TOP_MAX, spot.top)),
+    };
+  }
+
+  /**
+   * 프레임 안 % 좌표를 화면(viewport) 픽셀로 바꿉니다.
+   */
+  function quote_spot_to_viewport(spot) {
+    const layer = get_quote_bubble_layer();
+    if (!layer || !spot) {
+      return { left: window.innerWidth * 0.5, top: window.innerHeight * 0.75 };
+    }
+    const rect = layer.getBoundingClientRect();
+    return {
+      left: rect.left + (rect.width * spot.left) / 100,
+      top: rect.top + (rect.height * spot.top) / 100,
+    };
+  }
+
+  /**
+   * 떠 있는 방울인지 확인합니다. (날아가는·올라가는 중은 제외)
+   */
+  function is_quote_bubble_floating(bubble) {
+    return Boolean(
+      bubble
+      && bubble.parentNode
+      && bubble.classList.contains("is_floating")
+      && !bubble.classList.contains("is_flying")
+      && !bubble.classList.contains("is_rising")
+      && bubble.dataset.isRising !== "1"
+    );
+  }
+
+  /**
+   * 떠 있는 방울의 style left/top(%)만 읽습니다.
+   * (떠다니는 CSS 애니의 transform은 빼고 계산해, 과도한 밀어내기를 막습니다.)
+   */
+  function list_floating_quote_spots() {
+    const spots = [];
+    for (let i = 0; i < quote_bubble_nodes.length; i += 1) {
+      const bubble = quote_bubble_nodes[i];
+      if (!is_quote_bubble_floating(bubble)) {
+        continue;
+      }
+      const left = parseFloat(bubble.style.left);
+      const top = parseFloat(bubble.style.top);
+      if (!Number.isFinite(left) || !Number.isFinite(top)) {
+        continue;
+      }
+      spots.push({ bubble: bubble, left: left, top: top });
+    }
+    return spots;
+  }
+
+  /**
+   * 하단 근처에서 다른 방울과 30% 이상 겹치지 않는 자리(%)를 고릅니다.
+   */
+  function pick_quote_bubble_spot() {
+    const min_distance = quote_bubble_min_distance_px();
+    const existing = list_floating_quote_spots();
+    let best_spot = null;
+    let best_score = -1;
+
+    for (let try_count = 0; try_count < QUOTE_BUBBLE_SPOT_TRIES; try_count += 1) {
+      const spot = clamp_quote_bubble_spot({
+        left: random_between(QUOTE_BUBBLE_LEFT_MIN, QUOTE_BUBBLE_LEFT_MAX),
+        top: random_between(QUOTE_BUBBLE_TOP_MIN, QUOTE_BUBBLE_TOP_MAX),
+      });
+      const point = quote_spot_to_viewport(spot);
+      let nearest = Number.POSITIVE_INFINITY;
+      let is_clear = true;
+      for (let i = 0; i < existing.length; i += 1) {
+        const other_point = quote_spot_to_viewport(existing[i]);
+        const distance = Math.hypot(point.left - other_point.left, point.top - other_point.top);
+        if (distance < nearest) {
+          nearest = distance;
+        }
+        if (distance < min_distance) {
+          is_clear = false;
+        }
+      }
+      const score = existing.length ? nearest : 9999;
+      if (score > best_score) {
+        best_score = score;
+        best_spot = spot;
+      }
+      if (is_clear) {
+        return spot;
+      }
+    }
+
+    return best_spot || clamp_quote_bubble_spot({ left: 50, top: 74 });
+  }
+
+  /**
+   * 30% 이상 겹친 떠 있는 방울들을 서로 천천히 밀어냅니다.
+   */
+  function separate_floating_quote_bubbles() {
+    try {
+      const layer = get_quote_bubble_layer();
+      if (!layer) {
+        return;
+      }
+      const layer_rect = layer.getBoundingClientRect();
+      if (layer_rect.width < 1 || layer_rect.height < 1) {
+        return;
+      }
+
+      const spots = list_floating_quote_spots();
+      if (spots.length < 2) {
+        return;
+      }
+
+      // style % → 픽셀 중심으로 바꿔 거리를 잽니다. (떠다님 애니 흔들림은 무시)
+      const centers = spots.map(function to_center(spot) {
+        return {
+          bubble: spot.bubble,
+          left: spot.left,
+          top: spot.top,
+          x: layer_rect.left + (layer_rect.width * spot.left) / 100,
+          y: layer_rect.top + (layer_rect.height * spot.top) / 100,
+        };
+      });
+
+      const min_distance = quote_bubble_min_distance_px();
+      const pushes = centers.map(function zero_push() {
+        return { x: 0, y: 0 };
+      });
+
+      for (let i = 0; i < centers.length; i += 1) {
+        for (let j = i + 1; j < centers.length; j += 1) {
+          let dx = centers[j].x - centers[i].x;
+          let dy = centers[j].y - centers[i].y;
+          let distance = Math.hypot(dx, dy);
+          // 완전히 겹치면 임의 방향으로 밀어낼 축을 만듭니다.
+          if (distance < 0.001) {
+            const angle = random_between(0, Math.PI * 2);
+            dx = Math.cos(angle);
+            dy = Math.sin(angle);
+            distance = 0.001;
+          }
+          const overlap_ratio = (QUOTE_BUBBLE_SIZE_PX - distance) / QUOTE_BUBBLE_SIZE_PX;
+          if (overlap_ratio < QUOTE_BUBBLE_OVERLAP_LIMIT) {
+            continue;
+          }
+          // 부족한 거리의 일부만, 프레임당 최대치로 잘라 천천히 밀어냅니다.
+          let need = (min_distance - distance) * QUOTE_BUBBLE_SEP_STRENGTH;
+          need = Math.min(need, QUOTE_BUBBLE_SEP_MAX_PUSH_PX * 2);
+          const nx = dx / distance;
+          const ny = dy / distance;
+          pushes[i].x -= (nx * need) / 2;
+          pushes[i].y -= (ny * need) / 2;
+          pushes[j].x += (nx * need) / 2;
+          pushes[j].y += (ny * need) / 2;
+        }
+      }
+
+      for (let i = 0; i < centers.length; i += 1) {
+        const push = pushes[i];
+        if (Math.abs(push.x) < 0.02 && Math.abs(push.y) < 0.02) {
+          continue;
+        }
+        const next_x = centers[i].x + push.x;
+        const next_y = centers[i].y + push.y;
+        const spot = clamp_quote_bubble_spot({
+          left: ((next_x - layer_rect.left) / layer_rect.width) * 100,
+          top: ((next_y - layer_rect.top) / layer_rect.height) * 100,
+        });
+        centers[i].bubble.style.left = spot.left.toFixed(2) + "%";
+        centers[i].bubble.style.top = spot.top.toFixed(2) + "%";
+      }
+    } catch (error) {
+      console.error("물방울을 서로 밀어내지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 떠 있는 방울이 있는 동안 겹침 밀어내기 루프를 돌립니다.
+   */
+  function tick_quote_bubble_separation() {
+    try {
+      if (document.documentElement.dataset.design !== (root.DESIGN_SKETCH || "sketch")) {
+        is_quote_bubble_sep_running = false;
+        quote_bubble_sep_frame = 0;
+        return;
+      }
+      const has_floating = list_floating_quote_spots().length > 0;
+      if (!has_floating) {
+        is_quote_bubble_sep_running = false;
+        quote_bubble_sep_frame = 0;
+        return;
+      }
+      separate_floating_quote_bubbles();
+      quote_bubble_sep_frame = window.requestAnimationFrame(tick_quote_bubble_separation);
+    } catch (error) {
+      console.error("물방울 밀어내기 루프에 실패했습니다.", error);
+      is_quote_bubble_sep_running = false;
+      quote_bubble_sep_frame = 0;
+    }
+  }
+
+  /**
+   * 밀어내기 루프가 꺼져 있으면 다시 켭니다.
+   */
+  function ensure_quote_bubble_separation_loop() {
+    if (is_quote_bubble_sep_running || has_reduced_motion()) {
+      // 움직임 줄이기면 한 번만 밀어 자리를 맞춥니다.
+      if (has_reduced_motion()) {
+        separate_floating_quote_bubbles();
+      }
+      return;
+    }
+    is_quote_bubble_sep_running = true;
+    quote_bubble_sep_frame = window.requestAnimationFrame(tick_quote_bubble_separation);
+  }
+
+  /**
+   * 밀어내기 루프를 멈춥니다.
+   */
+  function stop_quote_bubble_separation_loop() {
+    is_quote_bubble_sep_running = false;
+    if (quote_bubble_sep_frame) {
+      window.cancelAnimationFrame(quote_bubble_sep_frame);
+      quote_bubble_sep_frame = 0;
+    }
+  }
+
+  /**
+   * 오래된 문장 방울을 제거해 개수를 제한합니다.
+   */
+  function trim_quote_bubbles() {
+    while (quote_bubble_nodes.length > QUOTE_BUBBLE_MAX) {
+      const old_bubble = quote_bubble_nodes.shift();
+      if (old_bubble && old_bubble.parentNode) {
+        old_bubble.parentNode.removeChild(old_bubble);
+      }
+    }
+  }
+
+  /**
+   * 문장 방울을 모두 지웁니다.
+   */
+  function clear_sketch_quote_bubbles() {
+    try {
+      stop_quote_bubble_separation_loop();
+      for (let i = 0; i < quote_bubble_nodes.length; i += 1) {
+        const bubble = quote_bubble_nodes[i];
+        if (bubble && bubble.parentNode) {
+          bubble.parentNode.removeChild(bubble);
+        }
+      }
+      quote_bubble_nodes.length = 0;
+      const layer = get_quote_bubble_layer();
+      if (layer) {
+        layer.innerHTML = "";
+      }
+    } catch (error) {
+      console.error("문장 비눗방울을 비우지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치를 떠날 때: 날아가는 방울을 레이어에 정착시켜 다른 화면에 남지 않게 하고,
+   * 방울 자체는 지우지 않아 다시 스케치로 오면 그대로 보이게 합니다.
+   */
+  function stash_sketch_quote_bubbles_for_leave() {
+    try {
+      stop_quote_bubble_separation_loop();
+      const layer = get_quote_bubble_layer();
+      if (!layer) {
+        return;
+      }
+      for (let i = 0; i < quote_bubble_nodes.length; i += 1) {
+        const bubble = quote_bubble_nodes[i];
+        if (!bubble) {
+          continue;
+        }
+        const is_in_flight = bubble.classList.contains("is_flying")
+          || bubble.classList.contains("is_rising")
+          || bubble.dataset.isRising === "1"
+          || (bubble.parentNode && bubble.parentNode !== layer);
+        if (!is_in_flight) {
+          continue;
+        }
+        // 비행 중이면 하단 띠 안 아무 자리에 바로 내려놓습니다.
+        const spot = clamp_quote_bubble_spot({
+          left: parseFloat(bubble.style.left) || random_between(QUOTE_BUBBLE_LEFT_MIN, QUOTE_BUBBLE_LEFT_MAX),
+          top: parseFloat(bubble.style.top) || random_between(QUOTE_BUBBLE_TOP_MIN, QUOTE_BUBBLE_TOP_MAX),
+        });
+        // fixed left/top(px)로 날던 방울은 % 자리가 아니므로 새로 고릅니다.
+        const settle_spot = bubble.style.position === "fixed"
+          ? pick_quote_bubble_spot()
+          : spot;
+        bubble.dataset.isRising = "";
+        bubble.classList.remove("is_flying", "is_rising");
+        bubble.classList.add("is_floating");
+        bubble.style.animation = "";
+        bubble.style.transition = "none";
+        bubble.style.opacity = "1";
+        bubble.style.position = "absolute";
+        bubble.style.transform = "translate(-50%, -50%)";
+        bubble.style.width = QUOTE_BUBBLE_SIZE_PX + "px";
+        bubble.style.height = QUOTE_BUBBLE_SIZE_PX + "px";
+        bubble.style.borderRadius = "50%";
+        bubble.style.left = settle_spot.left + "%";
+        bubble.style.top = settle_spot.top + "%";
+        bubble.style.setProperty("--quote_float_dur", random_between(7, 11).toFixed(1) + "s");
+        bubble.style.setProperty("--quote_float_delay", random_between(0, 2).toFixed(2) + "s");
+        layer.appendChild(bubble);
+      }
+      // 정착 직후 겹치면 자리만 한 번 맞춥니다. (루프는 스케치 복귀 때 다시 켭니다.)
+      separate_floating_quote_bubbles();
+    } catch (error) {
+      console.error("문장 비눗방울을 잠시 보관하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치로 돌아왔을 때 하단 방울 밀어내기 루프를 다시 켭니다.
+   */
+  function resume_sketch_quote_bubbles() {
+    try {
+      if (!quote_bubble_nodes.length) {
+        return;
+      }
+      ensure_quote_bubble_separation_loop();
+    } catch (error) {
+      console.error("문장 비눗방울을 다시 켜지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 타로 질문 방울 안에는 초승달만 크게 자른 그림을 넣습니다.
+   * (moon.png 전체는 카드 크기라 작은 원에선 달이 안 보입니다.)
+   */
+  function build_tarot_quote_bubble_face() {
+    const face = document.createElement("span");
+    face.className = "sketch_quote_tarot_face";
+    face.setAttribute("aria-hidden", "true");
+
+    const moon = document.createElement("img");
+    moon.className = "sketch_quote_tarot_moon";
+    moon.src = "images/tarot/moon_crescent_bubble.png?v=20261214a";
+    moon.alt = "";
+    moon.draggable = false;
+    moon.decoding = "async";
+
+    face.appendChild(moon);
+    return face;
+  }
+
+  /**
+   * 상단 문장을 작은 비눗방울로 만들어 하단으로 보내 조용히 띄웁니다.
+   * from_rect: 문장 카드의 getBoundingClientRect() 결과
+   * options.is_tarot_question: 타로 질문이면 방울에 초승달 타로 뒷면을 넣습니다.
+   */
+  function spawn_sketch_quote_bubble(lead_text, from_rect, options) {
+    try {
+      const text = String(lead_text || "").trim();
+      const layer = get_quote_bubble_layer();
+      if (!text || !layer) {
+        return;
+      }
+      const is_tarot_question = Boolean(options && options.is_tarot_question);
+
+      const spot = pick_quote_bubble_spot();
+      const end_point = quote_spot_to_viewport(spot);
+      const start_left = from_rect
+        ? from_rect.left + from_rect.width / 2
+        : end_point.left;
+      const start_top = from_rect
+        ? from_rect.top + from_rect.height / 2
+        : end_point.top;
+      const start_size = from_rect
+        ? Math.max(36, Math.min(96, Math.min(from_rect.width, from_rect.height) * 0.35))
+        : QUOTE_BUBBLE_SIZE_PX;
+
+      const bubble = document.createElement("button");
+      bubble.type = "button";
+      bubble.className = "sketch_quote_bubble is_flying";
+      bubble.dataset.leadText = text;
+      bubble.setAttribute(
+        "aria-label",
+        is_tarot_question ? "저장된 타로 질문 보기" : "저장된 문장 보기"
+      );
+      bubble.style.left = start_left + "px";
+      bubble.style.top = start_top + "px";
+      bubble.style.width = start_size + "px";
+      bubble.style.height = start_size + "px";
+      bubble.style.position = "fixed";
+      bubble.style.transform = "translate(-50%, -50%)";
+      bubble.style.transition = "none";
+      // 만들 당시 감정 색을 방울에 고정합니다. 이후 감정을 바꿔도 이 방울 색은 유지됩니다.
+      const bubble_mood_id = float_mood_id || read_selected_mood_id() || "joy";
+      const bubble_palette = RIM_MOOD_COLORS[bubble_mood_id] || RIM_MOOD_COLORS.joy;
+      bubble.dataset.moodId = bubble_mood_id;
+      bubble.style.setProperty("--sketch_title_tint", bubble_palette.title_tint);
+      bubble.style.setProperty("--sketch_title_glow", bubble_palette.title_glow);
+
+      // 타로 질문 방울: 타로 카드 뒷면 위에 초승달을 올립니다.
+      if (is_tarot_question) {
+        bubble.classList.add("is_tarot_quote");
+        bubble.dataset.isTarotQuestion = "1";
+        bubble.appendChild(build_tarot_quote_bubble_face());
+      }
+
+      bubble.addEventListener("click", function on_quote_bubble_click(event) {
+        try {
+          if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          if (document.documentElement.dataset.design !== (root.DESIGN_SKETCH || "sketch")) {
+            return;
+          }
+          // 이미 위로 올라가는 중이면 중복 터치를 무시합니다.
+          if (bubble.dataset.isRising === "1" || bubble.classList.contains("is_rising")) {
+            return;
+          }
+          if (typeof root.on_sketch_quote_bubble_open === "function") {
+            root.on_sketch_quote_bubble_open(bubble.dataset.leadText || text, bubble);
+          }
+        } catch (error) {
+          console.error("문장 비눗방울을 열지 못했습니다. 다시 눌러 주세요.", error);
+        }
+      });
+
+      document.body.appendChild(bubble);
+      quote_bubble_nodes.push(bubble);
+      trim_quote_bubbles();
+
+      // 움직임 줄이기면 바로 하단 자리에 둡니다.
+      if (has_reduced_motion()) {
+        bubble.classList.remove("is_flying");
+        bubble.classList.add("is_floating");
+        bubble.style.position = "absolute";
+        bubble.style.left = spot.left + "%";
+        bubble.style.top = spot.top + "%";
+        bubble.style.width = QUOTE_BUBBLE_SIZE_PX + "px";
+        bubble.style.height = QUOTE_BUBBLE_SIZE_PX + "px";
+        bubble.style.transition = "";
+        bubble.style.setProperty("--quote_float_dur", random_between(7, 11).toFixed(1) + "s");
+        bubble.style.setProperty("--quote_float_delay", random_between(0, 2).toFixed(2) + "s");
+        layer.appendChild(bubble);
+        ensure_quote_bubble_separation_loop();
+        return;
+      }
+
+      void bubble.offsetWidth;
+      bubble.style.transition =
+        "left " + QUOTE_BUBBLE_FLY_MS + "ms cubic-bezier(0.22, 0.7, 0.2, 1), " +
+        "top " + QUOTE_BUBBLE_FLY_MS + "ms cubic-bezier(0.22, 0.7, 0.2, 1), " +
+        "width " + QUOTE_BUBBLE_FLY_MS + "ms ease, " +
+        "height " + QUOTE_BUBBLE_FLY_MS + "ms ease";
+      bubble.style.left = end_point.left + "px";
+      bubble.style.top = end_point.top + "px";
+      bubble.style.width = QUOTE_BUBBLE_SIZE_PX + "px";
+      bubble.style.height = QUOTE_BUBBLE_SIZE_PX + "px";
+
+      window.setTimeout(function settle_quote_bubble() {
+        try {
+          if (!bubble.parentNode) {
+            return;
+          }
+          bubble.classList.remove("is_flying");
+          bubble.classList.add("is_floating");
+          bubble.style.transition = "none";
+          bubble.style.position = "absolute";
+          bubble.style.left = spot.left + "%";
+          bubble.style.top = spot.top + "%";
+          bubble.style.width = QUOTE_BUBBLE_SIZE_PX + "px";
+          bubble.style.height = QUOTE_BUBBLE_SIZE_PX + "px";
+          bubble.style.setProperty("--quote_float_dur", random_between(7, 11).toFixed(1) + "s");
+          bubble.style.setProperty("--quote_float_delay", random_between(0, 2).toFixed(2) + "s");
+          layer.appendChild(bubble);
+          // 착지 직후 겹치면 서로 밀어내기 시작합니다.
+          ensure_quote_bubble_separation_loop();
+        } catch (error) {
+          console.error("문장 비눗방울을 정착시키지 못했습니다.", error);
+        }
+      }, QUOTE_BUBBLE_FLY_MS + 30);
+    } catch (error) {
+      console.error("문장 비눗방울을 만들지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 문장 방울 하나를 화면에서 제거합니다.
+   */
+  function remove_sketch_quote_bubble(bubble) {
+    try {
+      if (!bubble) {
+        return;
+      }
+      const index = quote_bubble_nodes.indexOf(bubble);
+      if (index >= 0) {
+        quote_bubble_nodes.splice(index, 1);
+      }
+      if (bubble.parentNode) {
+        bubble.parentNode.removeChild(bubble);
+      }
+    } catch (error) {
+      console.error("문장 비눗방울을 제거하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 0~1 값을 끝에서 느려지는 곡선으로 바꿉니다. (자연스러운 감속)
+   */
+  function ease_out_cubic(t) {
+    const clamped = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - clamped, 3);
+  }
+
+  /**
+   * 이차 베지어 곡선 위의 한 점입니다. (시작·제어·끝)
+   */
+  function quadratic_bezier(start, control, end, t) {
+    const u = 1 - t;
+    return (u * u * start) + (2 * u * t * control) + (t * t * end);
+  }
+
+  /**
+   * 하단 물방울을 원형 그대로 곡선으로 올려 보냅니다.
+   * 도착하는 순간 물방울을 치우고, 바로 문장 연출을 시작합니다. (터짐 없음)
+   * to_rect: 목표 영역의 getBoundingClientRect() 형태
+   * on_done: 도착과 동시에 문장을 펼칠 때 호출
+   */
+  function fly_sketch_quote_bubble_to_top(bubble, to_rect, on_done) {
+    const finish = function finish_fly() {
+      try {
+        if (typeof on_done === "function") {
+          on_done();
+        }
+      } catch (error) {
+        console.error("물방울을 문장으로 펼치지 못했습니다.", error);
+      }
+    };
+
+    /**
+     * 도착(또는 실패) 시 물방울을 지우고 문장을 바로 엽니다.
+     */
+    const arrive_and_open = function arrive_and_open() {
+      try {
+        if (bubble && bubble.parentNode) {
+          bubble.parentNode.removeChild(bubble);
+        }
+      } catch (remove_error) {
+        console.error("도착한 물방울을 지우지 못했습니다.", remove_error);
+      }
+      finish();
+    };
+
+    try {
+      if (!bubble) {
+        finish();
+        return;
+      }
+
+      // 목록에서 빼 두어 다른 정리 로직과 겹치지 않게 합니다.
+      const index = quote_bubble_nodes.indexOf(bubble);
+      if (index >= 0) {
+        quote_bubble_nodes.splice(index, 1);
+      }
+
+      if (has_reduced_motion() || !to_rect) {
+        arrive_and_open();
+        return;
+      }
+
+      const from = bubble.getBoundingClientRect();
+      const start_left = from.left + from.width / 2;
+      const start_top = from.top + from.height / 2;
+      const end_left = to_rect.left + to_rect.width / 2;
+      const end_top = to_rect.top + Math.min(Math.max(to_rect.height, 24), 56) / 2;
+      // 옆으로 크게 휘는 포물선 제어점(비눗방울이 크게 둥실 떠오르는 느낌).
+      const side_nudge = (start_left <= end_left ? -1 : 1) * random_between(90, 160);
+      const control_left = ((start_left + end_left) / 2) + side_nudge;
+      const control_top = start_top + (end_top - start_top) * 0.32;
+      const bubble_size = QUOTE_BUBBLE_SIZE_PX;
+
+      bubble.dataset.isRising = "1";
+      bubble.classList.remove("is_floating");
+      bubble.classList.add("is_flying", "is_rising");
+      bubble.style.animation = "none";
+      bubble.style.position = "fixed";
+      bubble.style.left = start_left + "px";
+      bubble.style.top = start_top + "px";
+      bubble.style.width = bubble_size + "px";
+      bubble.style.height = bubble_size + "px";
+      bubble.style.borderRadius = "50%";
+      bubble.style.transform = "translate(-50%, -50%) scale(1)";
+      bubble.style.transition = "none";
+      bubble.style.pointerEvents = "none";
+      bubble.style.zIndex = "62";
+      bubble.style.opacity = "1";
+      document.body.appendChild(bubble);
+
+      const fly_ms = QUOTE_BUBBLE_FLY_MS;
+      const start_time = performance.now();
+      let frame_id = 0;
+
+      /**
+       * 매 프레임 곡선 위를 따라가고, 도착하면 곧바로 문장을 엽니다.
+       */
+      const tick_rise = function tick_rise(now) {
+        try {
+          if (!bubble.parentNode || bubble.dataset.isRising !== "1") {
+            return;
+          }
+          const raw_t = Math.min(1, (now - start_time) / fly_ms);
+          // 올라가는 동안 서서히 투명해지고, 도착 시점에는 완전히 사라집니다.
+          const fade = Math.max(0, 1 - raw_t);
+          if (raw_t >= 1) {
+            bubble.style.left = end_left + "px";
+            bubble.style.top = end_top + "px";
+            bubble.style.transform = "translate(-50%, -50%) scale(1)";
+            bubble.style.opacity = "0";
+            // 도착 = 문장 등장. 물방울은 이미 보이지 않습니다.
+            arrive_and_open();
+            return;
+          }
+          const t = ease_out_cubic(raw_t);
+          const x = quadratic_bezier(start_left, control_left, end_left, t);
+          const y = quadratic_bezier(start_top, control_top, end_top, t);
+          bubble.style.left = x + "px";
+          bubble.style.top = y + "px";
+          bubble.style.transform = "translate(-50%, -50%) scale(1)";
+          bubble.style.opacity = fade.toFixed(3);
+          frame_id = window.requestAnimationFrame(tick_rise);
+        } catch (tick_error) {
+          console.error("물방울 상승 프레임을 그리지 못했습니다.", tick_error);
+          if (frame_id) {
+            window.cancelAnimationFrame(frame_id);
+          }
+          arrive_and_open();
+        }
+      };
+
+      frame_id = window.requestAnimationFrame(tick_rise);
+    } catch (error) {
+      console.error("물방울을 위로 올리지 못했습니다. 문장만 바로 보여 줍니다.", error);
+      arrive_and_open();
+    }
+  }
+
   // 다른 모듈(js/design.js)에서 호출해도 오류가 나지 않도록 빈 함수를 유지합니다.
   root.prepare_sketch_arrival = function prepare_sketch_arrival() {};
   root.cancel_sketch_arrival = function cancel_sketch_arrival() {};
   // 하단 감정 버튼을 누르면 app.js가 이 함수로 비눗방울 캐릭터를 바꿉니다.
   root.set_sketch_float_mood = set_sketch_float_mood;
+  root.spawn_sketch_quote_bubble = spawn_sketch_quote_bubble;
+  root.clear_sketch_quote_bubbles = clear_sketch_quote_bubbles;
+  root.stash_sketch_quote_bubbles_for_leave = stash_sketch_quote_bubbles_for_leave;
+  root.resume_sketch_quote_bubbles = resume_sketch_quote_bubbles;
+  root.remove_sketch_quote_bubble = remove_sketch_quote_bubble;
+  root.fly_sketch_quote_bubble_to_top = fly_sketch_quote_bubble_to_top;
+  /**
+   * 중앙 타로 환영 연출 타이머를 비웁니다.
+   */
+  let sketch_tarot_vision_timer_id = 0;
+  let sketch_tarot_vision_token = 0;
+
+  function clear_sketch_tarot_vision() {
+    try {
+      window.clearTimeout(sketch_tarot_vision_timer_id);
+      sketch_tarot_vision_timer_id = 0;
+      sketch_tarot_vision_token += 1;
+      const vision = document.getElementById("sketch_tarot_vision");
+      const image = document.getElementById("sketch_tarot_vision_image");
+      if (vision) {
+        vision.hidden = true;
+        vision.classList.remove("is_playing");
+        vision.setAttribute("aria-hidden", "true");
+      }
+      if (image) {
+        image.removeAttribute("src");
+        image.alt = "";
+      }
+    } catch (error) {
+      console.error("타로 환영을 지우지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 뽑힌 타로 카드 캐릭터를 화면 중앙에 희미하게 보여 주었다가 천천히 사라지게 합니다.
+   */
+  function play_sketch_tarot_vision(card) {
+    try {
+      const vision = document.getElementById("sketch_tarot_vision");
+      const image = document.getElementById("sketch_tarot_vision_image");
+      if (!vision || !image || !card) {
+        console.error("타로 환영 칸을 찾지 못했습니다.");
+        return;
+      }
+
+      // 이전 연출만 멈추고, 토큰은 이번 재생용으로 새로 잡습니다.
+      window.clearTimeout(sketch_tarot_vision_timer_id);
+      sketch_tarot_vision_timer_id = 0;
+      sketch_tarot_vision_token += 1;
+      const play_token = sketch_tarot_vision_token;
+
+      const folder = root.TAROT_FOLDER || "images/tarot/";
+      const src = typeof root.tarot_face_src === "function"
+        ? root.tarot_face_src(card)
+        : (folder + card.file);
+
+      image.alt = card.name ? (card.name + " 카드") : "";
+      image.src = src;
+      vision.hidden = false;
+      vision.removeAttribute("hidden");
+      vision.setAttribute("aria-hidden", "false");
+
+      // 애니메이션을 처음부터 다시 재생합니다.
+      vision.classList.remove("is_playing");
+      void vision.offsetWidth;
+      vision.classList.add("is_playing");
+
+      if (typeof root.prepare_tarot_face === "function") {
+        root.prepare_tarot_face(card).then(function on_vision_face_ready(ready_src) {
+          if (play_token !== sketch_tarot_vision_token || !ready_src) {
+            return;
+          }
+          if (image.getAttribute("src") !== ready_src) {
+            image.src = ready_src;
+          }
+        }).catch(function on_vision_face_failed() {
+          // 번역 그림이 없어도 기본 그림으로 충분합니다.
+        });
+      }
+
+      // 애니 길이(일반 6.8초 / 움직임 줄임 2.4초) 뒤 깨끗이 숨깁니다.
+      const play_ms = has_reduced_motion() ? 2400 : 6800;
+      sketch_tarot_vision_timer_id = window.setTimeout(function on_tarot_vision_done() {
+        if (play_token !== sketch_tarot_vision_token) {
+          return;
+        }
+        clear_sketch_tarot_vision();
+      }, play_ms + 40);
+    } catch (error) {
+      console.error("타로 환영을 보여 주지 못했습니다.", error);
+      clear_sketch_tarot_vision();
+    }
+  }
+
+  root.set_float_tarot_card_back = set_float_tarot_card_back;
+  root.set_float_tarot_card_face = set_float_tarot_card_face;
+  root.play_sketch_tarot_vision = play_sketch_tarot_vision;
+  root.clear_sketch_tarot_vision = clear_sketch_tarot_vision;
+
+  function start_sketch_module() {
+    build_space_background();
+    bind_float_joy_tap();
+    bind_float_tarot_tap();
+    // tarot.js가 이 파일보다 뒤에 로드되므로, 한 박자 뒤에 타로 방울을 둡니다.
+    window.setTimeout(place_float_tarot, 0);
+  }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", build_space_background);
+    document.addEventListener("DOMContentLoaded", start_sketch_module);
   } else {
-    build_space_background();
+    start_sketch_module();
   }
 })();

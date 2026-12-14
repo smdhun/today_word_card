@@ -436,6 +436,8 @@
     is_panel_open = next_open;
     toggle.setAttribute("aria-expanded", next_open ? "true" : "false");
     panel.hidden = !next_open;
+    // 스케치 제목(z-index 30)보다 목록이 위에 오도록 html 클래스로 top_bar 층을 올립니다.
+    document.documentElement.classList.toggle("is_language_list_open", next_open);
     if (!next_open) {
       show_language_message("");
       return;

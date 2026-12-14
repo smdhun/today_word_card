@@ -853,9 +853,60 @@
   }
 
   /**
+   * 스케치에서 같은 감정 버튼을 다시 눌렀을 때, 외곽이 한 번 깜빡이며 선택감을 줍니다.
+   */
+  function pulse_sketch_mood_choice(mood_id) {
+    try {
+      const input = document.querySelector('input[name="mood"][value="' + String(mood_id || "") + '"]');
+      const choice = input ? input.closest(".choice") : null;
+      if (!choice) {
+        return;
+      }
+      choice.classList.remove("is_mood_press_pulse");
+      // 같은 클래스를 바로 다시 넣어도 애니메이션이 재생되도록 한 프레임 비웁니다.
+      void choice.offsetWidth;
+      choice.classList.add("is_mood_press_pulse");
+      window.setTimeout(function clear_mood_press_pulse() {
+        choice.classList.remove("is_mood_press_pulse");
+      }, 520);
+    } catch (error) {
+      console.error("감정 버튼 선택 표시를 보여 주지 못했습니다.", error);
+    }
+  }
+
+  /* 스케치 감정 버튼이 한 번에 두 번 눌린 것처럼 처리되지 않게 막는 시각(ms). */
+  let sketch_mood_action_lock_until = 0;
+
+  /**
+   * 스케치에서 감정을 고른 동작 = 캐릭터 방울을 누른 동작.
+   * (캐릭터·테두리 변경 + 좋은말 한 번). 같은 클릭의 중복 호출은 무시합니다.
+   */
+  function trigger_sketch_mood_pick(mood_id) {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      const now_ms = Date.now();
+      // change + 재클릭이 연달아 오면 문장이 두 번 접혀 방울이 두 개 생깁니다.
+      if (now_ms < sketch_mood_action_lock_until) {
+        return;
+      }
+      sketch_mood_action_lock_until = now_ms + 350;
+
+      if (typeof root.set_sketch_float_mood === "function") {
+        root.set_sketch_float_mood(mood_id);
+      }
+      // 캐릭터 방울 터치와 같은 길로 문장을 엽니다.
+      on_sketch_bubble_tap();
+    } catch (error) {
+      console.error("감정 선택과 문장 뽑기를 맞추지 못했습니다. 다시 눌러 주세요.", error);
+    }
+  }
+
+  /**
    * 오로라·스케치에서 감정을 고르면 선택을 반영합니다.
    * 오로라: 그 감정의 캐릭터 그림으로 바로 바꿉니다. 문장은 그대로 둡니다.
-   * 스케치: 비눗방울 안 캐릭터를 고른 감정 그림으로 바꿉니다.
+   * 스케치: 캐릭터 방울 클릭과 동일한 동작으로 맞춥니다.
    */
   function on_mood_change() {
     try {
@@ -872,11 +923,8 @@
         show_status(root.t("status_mood_unknown"), true);
         return;
       }
-      // 스케치: 비눗방울 캐릭터만 감정에 맞게 바꿉니다.
       if (is_sketch) {
-        if (typeof root.set_sketch_float_mood === "function") {
-          root.set_sketch_float_mood(validated.mood);
-        }
+        trigger_sketch_mood_pick(validated.mood);
         return;
       }
       const offset = current_card && Number.isInteger(current_card.offset) ? current_card.offset : 0;
@@ -1266,10 +1314,12 @@
 
   /**
    * 문장을 단어 묶음으로 드러내는 연출(js/kinetic_text.js)을 쓸 수 있는지 확인합니다.
-   * 시제품 단계라 오로라 화면의 밤의 한 줄에만 씁니다.
+   * 오로라의 밤의 한 줄, 스케치 비눗방울로 뽑은 문장에 씁니다.
    */
   function can_play_kinetic() {
-    return document.documentElement.dataset.design === root.DESIGN_AURORA
+    const design = document.documentElement.dataset.design;
+    const is_kinetic_screen = design === root.DESIGN_AURORA || design === root.DESIGN_SKETCH;
+    return is_kinetic_screen
       && !is_single_sentence_mode()
       && typeof root.play_kinetic_text === "function"
       && typeof root.swap_kinetic_text === "function"
@@ -1312,6 +1362,447 @@
     }
     if (typeof root.stop_single_sentence === "function") {
       root.stop_single_sentence();
+    }
+  }
+
+  /**
+   * 상단 문장 아래 장식을 준비하거나 숨깁니다.
+   * 좋은말: 별빛 장식 / 타로: ◇ 장식. 등장은 reveal_sketch_quote_flourish에서 합니다.
+   */
+  function set_sketch_quote_flourish(is_show, options) {
+    try {
+      const flourish = document.getElementById("sketch_quote_flourish");
+      if (!flourish) {
+        return;
+      }
+      const is_tarot_question = Boolean(options && options.is_tarot_question);
+      flourish.classList.remove("is_revealed", "is_good_word", "is_tarot_quote");
+      flourish.hidden = !is_show;
+      flourish.setAttribute("aria-hidden", is_show ? "false" : "true");
+      if (!is_show) {
+        delete flourish.dataset.isTarotQuestion;
+        return;
+      }
+      if (is_tarot_question) {
+        flourish.classList.add("is_tarot_quote");
+        flourish.dataset.isTarotQuestion = "1";
+        const sr = flourish.querySelector(".sketch_quote_flourish_sr");
+        if (sr) {
+          sr.textContent = "--◇--";
+        }
+      } else {
+        flourish.classList.add("is_good_word");
+        delete flourish.dataset.isTarotQuestion;
+        const sr = flourish.querySelector(".sketch_quote_flourish_sr");
+        if (sr) {
+          sr.textContent = "· ✦ ·";
+        }
+      }
+    } catch (error) {
+      console.error("문장 아래 표기를 바꾸지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 장식을 문장 별빛과 같은 타이밍에 떠오르게 합니다.
+   */
+  function reveal_sketch_quote_flourish() {
+    try {
+      const flourish = document.getElementById("sketch_quote_flourish");
+      if (!flourish || flourish.hidden) {
+        return;
+      }
+      // 한 프레임 쉬어 transition이 처음부터 재생되게 합니다.
+      window.requestAnimationFrame(function on_flourish_reveal_frame() {
+        flourish.classList.add("is_revealed");
+      });
+    } catch (error) {
+      console.error("질문 아래 표기를 나타내지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치 문장 카드를 닫습니다.
+   */
+  function hide_sketch_result_card() {
+    try {
+      stop_sketch_quote_effects();
+      set_sketch_quote_flourish(false);
+      if (!els.result_card) {
+        return;
+      }
+      els.result_card.classList.remove("is_sketch_open");
+      document.documentElement.style.removeProperty("--sketch_quote_top");
+    } catch (error) {
+      console.error("스케치 문장 카드를 숨기지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치 상단에 문장 카드가 열려 있는지 확인합니다.
+   */
+  function is_sketch_quote_open() {
+    return Boolean(els.result_card && els.result_card.classList.contains("is_sketch_open"));
+  }
+
+  /**
+   * 지금 상단에 보이는 밤의 한 줄 글자를 읽습니다.
+   * 번역 칸이면 한국어 원문(data-content-ko)을 우선합니다.
+   */
+  function read_sketch_open_lead_text() {
+    try {
+      if (!els.card_lead) {
+        return "";
+      }
+      if (els.card_lead.dataset && els.card_lead.dataset.contentKo) {
+        return String(els.card_lead.dataset.contentKo).trim();
+      }
+      return String(els.card_lead.textContent || "").trim();
+    } catch (error) {
+      console.error("상단 문장을 읽지 못했습니다.", error);
+      return "";
+    }
+  }
+
+  /**
+   * 문장 카드를 「마음에 드는 문장을 찾아볼까요」 바로 아래에 맞춥니다.
+   */
+  function place_sketch_result_card_under_title() {
+    try {
+      const intro = document.querySelector(".intro");
+      if (!intro || !els.result_card) {
+        return;
+      }
+      /* 제목 바로 아래보다 조금 더 내려 숨이 트이게 둡니다. */
+      const gap_px = 28;
+      const top_px = Math.round(intro.getBoundingClientRect().bottom + gap_px);
+      document.documentElement.style.setProperty("--sketch_quote_top", top_px + "px");
+    } catch (error) {
+      console.error("스케치 문장 위치를 제목 아래에 맞추지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치 상단 문장에 걸려 있는 키네틱·별빛 연출을 멈춥니다.
+   */
+  function stop_sketch_quote_effects() {
+    try {
+      if (!els.card_lead) {
+        return;
+      }
+      els.card_lead.style.opacity = "";
+      const flourish = document.getElementById("sketch_quote_flourish");
+      if (flourish) {
+        flourish.classList.remove("is_revealed");
+      }
+      if (typeof root.stop_kinetic_text === "function") {
+        root.stop_kinetic_text(els.card_lead);
+      }
+      if (typeof root.stop_sparkle_text === "function") {
+        root.stop_sparkle_text(els.card_lead);
+      }
+    } catch (error) {
+      console.error("스케치 문장 연출을 멈추지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 오로라와 같은 기준으로 별빛(모션그래픽) 효과를 골라 상단 문장에 재생합니다.
+   */
+  function play_sketch_quote_sparkle() {
+    try {
+      if (!els.card_lead || typeof root.play_sparkle_text !== "function") {
+        return;
+      }
+      const style = typeof root.pick_sparkle_style === "function"
+        ? root.pick_sparkle_style("burst")
+        : "burst";
+      const host = els.card_lead.closest(".verse_lead")
+        || els.card_lead.parentElement
+        || els.result_card;
+      // pace > 1 이면 모션그래픽이 그만큼 천천히 재생됩니다(스케치만 살짝 느리게).
+      root.play_sparkle_text(els.card_lead, {
+        style: style,
+        canvas_host: host,
+        pace: 1.35,
+      });
+    } catch (error) {
+      console.error("스케치 문장 연출을 시작하지 못했습니다. 문장은 그대로 보여 줍니다.", error);
+    }
+  }
+
+  /**
+   * 지금 상단 문장이 타로 '오늘의 질문'인지 확인합니다.
+   */
+  function is_sketch_open_quote_tarot() {
+    try {
+      const flourish = document.getElementById("sketch_quote_flourish");
+      return Boolean(
+        flourish && !flourish.hidden && flourish.dataset.isTarotQuestion === "1"
+      );
+    } catch (error) {
+      console.error("타로 질문 여부를 확인하지 못했습니다.", error);
+      return false;
+    }
+  }
+
+  /**
+   * 상단 문장을 작은 비눗방울로 접어 하단으로 보냅니다.
+   * 타로 질문이면 방울 안에 타로 뒷면 + 초승달을 넣습니다.
+   */
+  function dismiss_sketch_quote_to_bubble() {
+    try {
+      if (!is_sketch_quote_open()) {
+        return;
+      }
+      const lead_text = read_sketch_open_lead_text();
+      const is_tarot_question = is_sketch_open_quote_tarot();
+      const from_rect = els.result_card.getBoundingClientRect();
+      stop_sketch_quote_effects();
+      hide_sketch_result_card();
+      if (lead_text && typeof root.spawn_sketch_quote_bubble === "function") {
+        root.spawn_sketch_quote_bubble(lead_text, from_rect, {
+          is_tarot_question: is_tarot_question,
+        });
+      }
+    } catch (error) {
+      console.error("문장을 비눗방울로 접지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 상단에 문장을 펼치고, 오로라와 같은 모션그래픽(별빛)으로 보여 줍니다.
+   * 문장 아래에는 --◆-- 형식 표기를 붙입니다.
+   * options.is_tarot_question: 타로 질문이면 접을 때 초승달 방울로 보냅니다.
+   */
+  function open_sketch_quote_with_text(lead_text, options) {
+    try {
+      const text = String(lead_text || "").trim();
+      if (!text || !els.card_lead || !els.result_card) {
+        return;
+      }
+      const is_tarot_question = Boolean(options && options.is_tarot_question);
+      stop_sketch_quote_effects();
+      place_sketch_result_card_under_title();
+      els.result_card.classList.add("is_sketch_open");
+      if (typeof root.set_content_text === "function") {
+        root.set_content_text(els.card_lead, text);
+      } else {
+        els.card_lead.textContent = text;
+      }
+      // 좋은말·타로 질문 모두 같은 형식의 하단 표기를 켭니다.
+      set_sketch_quote_flourish(true, { is_tarot_question: is_tarot_question });
+      if (els.card_empty) {
+        els.card_empty.hidden = true;
+      }
+      if (els.card_body) {
+        els.card_body.hidden = false;
+      }
+      // 스케치에서는 card_reveal(우측 점프→중앙)을 쓰지 않습니다.
+      // 별빛 연출 전에 글이 잠깐 보이는 깜빡임도 막습니다.
+      els.result_card.classList.remove("is_revealing");
+      els.card_lead.style.opacity = "0";
+      window.requestAnimationFrame(function on_open_sketch_quote_layout() {
+        place_sketch_result_card_under_title();
+        window.requestAnimationFrame(function on_open_sketch_quote_sparkle() {
+          try {
+            if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+              return;
+            }
+            els.card_lead.style.opacity = "";
+            play_sketch_quote_sparkle();
+            // 하단 표식도 문장과 같은 순간에 떠오릅니다.
+            reveal_sketch_quote_flourish();
+          } catch (error) {
+            els.card_lead.style.opacity = "";
+            reveal_sketch_quote_flourish();
+            console.error("스케치 문장 연출을 시작하지 못했습니다. 문장은 그대로 보여 줍니다.", error);
+          }
+        });
+      });
+    } catch (error) {
+      console.error("상단 문장을 펼치지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 상단 문장이 펼쳐질 목표 위치를 계산합니다. (물방울이 날아갈 도착점)
+   */
+  function get_sketch_quote_fly_target_rect() {
+    try {
+      place_sketch_result_card_under_title();
+      if (els.result_card && is_sketch_quote_open()) {
+        return els.result_card.getBoundingClientRect();
+      }
+      const top_raw = window.getComputedStyle(document.documentElement)
+        .getPropertyValue("--sketch_quote_top")
+        .trim();
+      const top_px = parseFloat(top_raw) || 120;
+      const width_px = Math.min(window.innerWidth * 0.92, 440);
+      const left_px = (window.innerWidth - width_px) / 2;
+      const height_px = 56;
+      return {
+        left: left_px,
+        top: top_px,
+        width: width_px,
+        height: height_px,
+        right: left_px + width_px,
+        bottom: top_px + height_px,
+      };
+    } catch (error) {
+      console.error("문장 도착 위치를 계산하지 못했습니다.", error);
+      return {
+        left: window.innerWidth * 0.1,
+        top: 120,
+        width: window.innerWidth * 0.8,
+        height: 56,
+        right: window.innerWidth * 0.9,
+        bottom: 176,
+      };
+    }
+  }
+
+  /**
+   * 하단 문장 비눗방울을 누르면 위로 올라가며 상단 문장으로 펼칩니다.
+   */
+  function on_sketch_quote_bubble_open(lead_text, bubble_el) {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      const text = String(lead_text || "").trim();
+      if (!text) {
+        return;
+      }
+      // 이미 상단에 문장이 있으면 먼저 방울로 접어, 여러 문장이 쌓이게 합니다.
+      if (is_sketch_quote_open()) {
+        dismiss_sketch_quote_to_bubble();
+      }
+
+      const is_tarot_question = Boolean(
+        bubble_el && bubble_el.dataset && bubble_el.dataset.isTarotQuestion === "1"
+      );
+      const target_rect = get_sketch_quote_fly_target_rect();
+      const open_quote = function open_quote_after_fly() {
+        open_sketch_quote_with_text(text, { is_tarot_question: is_tarot_question });
+      };
+
+      // 물방울이 위로 올라가며 문장 자리로 변한 뒤, 별빛 문장을 펼칩니다.
+      if (bubble_el && typeof root.fly_sketch_quote_bubble_to_top === "function") {
+        root.fly_sketch_quote_bubble_to_top(bubble_el, target_rect, open_quote);
+        return;
+      }
+      if (typeof root.remove_sketch_quote_bubble === "function") {
+        root.remove_sketch_quote_bubble(bubble_el);
+      } else if (bubble_el && bubble_el.parentNode) {
+        bubble_el.parentNode.removeChild(bubble_el);
+      }
+      open_quote();
+    } catch (error) {
+      console.error("저장된 문장 방울을 열지 못했습니다. 다시 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 캐릭터·문장 방울·버튼이 아닌 빈 우주를 누르면 상단 문장을 방울로 접습니다.
+   */
+  function on_sketch_empty_space_click(event) {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      if (!is_sketch_quote_open()) {
+        return;
+      }
+      const target = event && event.target;
+      if (!target || typeof target.closest !== "function") {
+        return;
+      }
+      // 캐릭터·문장 방울·기분·상단 띠·문장 카드 자체는 빈 공간이 아닙니다.
+      if (
+        target.closest(
+          "#sketch_float_joy_hit, #sketch_float_joy_wrap, " +
+          "#sketch_float_tarot_hit, #sketch_float_tarot_wrap, .sketch_quote_bubble, " +
+          ".mood_grid, .top_bar, #result_card, .lang_box, .music_box, .design_hint, " +
+          "button, a, input, label"
+        )
+      ) {
+        return;
+      }
+      dismiss_sketch_quote_to_bubble();
+    } catch (error) {
+      console.error("빈 공간 터치를 처리하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 스케치 캐릭터 비눗방울을 누르면 다음 문장을 뽑고 상단에 키네틱으로 보여 줍니다.
+   * 이미 상단에 문장이 있으면 그걸 먼저 작은 방울로 접은 뒤 새 문장을 엽니다.
+   */
+  function on_sketch_bubble_tap() {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      stop_intro_faces_for_user();
+      if (typeof root.clear_single_sentence === "function") {
+        root.clear_single_sentence();
+      }
+      // 다음 문장으로 바뀔 때, 지금 보던 문장은 하단 비눗방울로 남깁니다.
+      if (is_sketch_quote_open()) {
+        dismiss_sketch_quote_to_bubble();
+      }
+      const card = show_next_card("sketch_float_joy_hit");
+      if (!card) {
+        return;
+      }
+      const lead_text = card.lead_text || "";
+      open_sketch_quote_with_text(lead_text);
+    } catch (error) {
+      console.error("비눗방울에서 문장을 뽑지 못했습니다. 다시 눌러 주세요.", error);
+      show_error(root.MESSAGES.draw_failed, "sketch_float_joy_hit");
+    }
+  }
+
+  /**
+   * 스케치 타로 비눗방울을 누르면 뒷면에서 앞면(타로 캐릭터)으로 열고,
+   * 타로 덱의 다음 카드 '오늘의 질문'을 상단에 펼칩니다.
+   */
+  function on_sketch_tarot_bubble_tap() {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      stop_intro_faces_for_user();
+      if (typeof root.clear_single_sentence === "function") {
+        root.clear_single_sentence();
+      }
+      if (is_sketch_quote_open()) {
+        dismiss_sketch_quote_to_bubble();
+      }
+      if (typeof root.take_next_tarot_card !== "function") {
+        console.error("타로 카드를 꺼내는 기능을 찾지 못했습니다.");
+        show_error(root.MESSAGES.draw_failed, "sketch_float_tarot_hit");
+        return;
+      }
+      const tarot_card = root.take_next_tarot_card();
+      if (!tarot_card || !tarot_card.question) {
+        show_error(root.MESSAGES.draw_failed, "sketch_float_tarot_hit");
+        return;
+      }
+      // 뒷면 → 뽑힌 카드의 타로 캐릭터(앞면)로 뒤집습니다.
+      if (typeof root.set_float_tarot_card_face === "function") {
+        root.set_float_tarot_card_face(tarot_card);
+      }
+      // 화면 중앙에 카드 캐릭터가 희미하게 나타났다가 천천히 사라집니다.
+      if (typeof root.play_sketch_tarot_vision === "function") {
+        root.play_sketch_tarot_vision(tarot_card);
+      }
+      // 타로 태그와 같은 '오늘의 질문'을 상단 문장으로 보여 줍니다.
+      open_sketch_quote_with_text(tarot_card.question, { is_tarot_question: true });
+    } catch (error) {
+      console.error("타로 비눗방울에서 질문을 뽑지 못했습니다. 다시 눌러 주세요.", error);
+      show_error(root.MESSAGES.draw_failed, "sketch_float_tarot_hit");
     }
   }
 
@@ -1777,6 +2268,21 @@
         // 다른 화면을 다녀온 뒤에는, 사용자가 멈춘 적 있어도 처음 실행과 같이 다시 바꿉니다.
         has_user_stopped_intro = false;
       }
+      // 스케치를 떠나도 하단 비눗방울은 유지합니다. (상단 문장만 접어둡니다.)
+      if (design !== root.DESIGN_SKETCH) {
+        hide_sketch_result_card();
+        if (typeof root.clear_sketch_tarot_vision === "function") {
+          root.clear_sketch_tarot_vision();
+        }
+        if (typeof root.stash_sketch_quote_bubbles_for_leave === "function") {
+          root.stash_sketch_quote_bubbles_for_leave();
+        }
+      } else if (last_design && last_design !== root.DESIGN_SKETCH) {
+        // 타로·오로라에서 돌아오면 보관해 둔 방울을 다시 움직입니다.
+        if (typeof root.resume_sketch_quote_bubbles === "function") {
+          root.resume_sketch_quote_bubbles();
+        }
+      }
       last_design = design;
       aurora_motion_no += 1;
       window.clearTimeout(aurora_hold_timer);
@@ -1838,9 +2344,33 @@
       }
 
       warn_if_options_mismatch();
+      // 프로그램이 열릴 때 기분 선택은 항상 기쁨으로 맞춥니다.
+      check_radio("mood", root.MOOD_DEFAULT || "joy");
       els.form.addEventListener("submit", on_submit);
       document.querySelectorAll('input[name="mood"]').forEach(function watch_mood(input) {
         input.addEventListener("change", on_mood_change);
+      });
+      // 라벨(이모지·이름)을 눌러도 동작하도록, 버튼 전체(.choice)에 재클릭을 감지합니다.
+      document.querySelectorAll(".mood_grid .choice").forEach(function watch_mood_choice(choice) {
+        const input = choice.querySelector('input[name="mood"]');
+        if (!input) {
+          return;
+        }
+        choice.addEventListener("pointerdown", function remember_mood_checked() {
+          input.dataset.was_checked = input.checked ? "1" : "0";
+        });
+        choice.addEventListener("click", function on_mood_reselect_click() {
+          // 라디오는 이미 선택된 버튼을 다시 눌러도 change가 안 납니다. 스케치만 재클릭을 처리합니다.
+          if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+            return;
+          }
+          if (input.dataset.was_checked !== "1") {
+            return;
+          }
+          // change와 같은 한 길로만 처리해, 방울이 두 번 접히지 않게 합니다.
+          trigger_sketch_mood_pick(input.value);
+          pulse_sketch_mood_choice(input.value);
+        });
       });
       els.vignette_prev.addEventListener("pointerdown", function on_prev_nudge() {
         nudge_aurora_arrow(-1);
@@ -1860,6 +2390,18 @@
       bind_aurora_slot(els.wise_quote_second, "wise_1", "slot_wise_second");
       document.addEventListener("today_word_design_change", on_design_change);
       document.addEventListener("today_word_music_choice", on_music_choice);
+      // 빈 우주를 누르면 상단 문장을 작은 비눗방울로 접습니다.
+      document.addEventListener("click", on_sketch_empty_space_click);
+      // 창 크기가 바뀌면 제목 아래 문장 카드 위치를 다시 맞춥니다.
+      window.addEventListener("resize", function on_resize_sketch_quote() {
+        if (
+          document.documentElement.dataset.design === root.DESIGN_SKETCH
+          && els.result_card
+          && els.result_card.classList.contains("is_sketch_open")
+        ) {
+          place_sketch_result_card_under_title();
+        }
+      });
       const camera_open = document.getElementById("camera_open");
       if (camera_open) {
         camera_open.addEventListener("click", stop_intro_faces_for_user);
@@ -1871,6 +2413,10 @@
   }
 
   root.show_face_reading = show_face_reading;
+  // 스케치 캐릭터 비눗방울 → 새 문장 / 하단 문장 방울 → 상단 복원
+  root.on_sketch_bubble_tap = on_sketch_bubble_tap;
+  root.on_sketch_tarot_bubble_tap = on_sketch_tarot_bubble_tap;
+  root.on_sketch_quote_bubble_open = on_sketch_quote_bubble_open;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start_app);

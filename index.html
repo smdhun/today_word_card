@@ -96,7 +96,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261210d">
   <link rel="stylesheet" href="css/aurora.css?v=20261210a">
-  <link rel="stylesheet" href="css/sketch.css?v=20261213as">
+  <link rel="stylesheet" href="css/sketch.css?v=20261214ag">
   <link rel="stylesheet" href="css/relation.css">
   <link rel="stylesheet" href="css/language.css?v=20261213b">
   <link rel="stylesheet" href="css/kinetic.css?v=20261128a">
@@ -105,7 +105,7 @@
   <!-- 화면이 그려지기 전에 디자인을 정해야 색이 깜빡이지 않습니다. -->
   <script src="js/constants.js?v=20261126a"></script>
   <!-- 기억해 둔 언어를 먼저 받아 두어야 한국어가 잠깐 보였다 바뀌지 않습니다. -->
-  <script src="js/i18n.js?v=20261127f"></script>
+  <script src="js/i18n.js?v=20261214a"></script>
   <!-- 오로라 문장, 격언, 타로 글을 고른 언어로 바꿉니다. i18n.js 다음이어야 합니다. -->
   <script src="js/content_i18n.js?v=20261127c"></script>
   <script src="js/design.js?v=20261126a"></script>
@@ -362,6 +362,18 @@
                 <span class="label_aurora" data-i18n="lead_aurora">밤의 한 줄</span>
               </p>
               <p id="card_lead" class="sentence sentence_lead" tabindex="-1"></p>
+              <!-- 스케치 상단 문장 아래 구분 표기(좋은말=별빛, 타로=◇)입니다. -->
+              <p id="sketch_quote_flourish" class="sketch_quote_flourish is_good_word" hidden aria-hidden="true">
+                <span class="sketch_quote_flourish_dot" aria-hidden="true"></span>
+                <span class="sketch_quote_flourish_line" aria-hidden="true"></span>
+                <span class="sketch_quote_flourish_mark sketch_quote_flourish_mark_good" aria-hidden="true">
+                  <span class="sketch_quote_flourish_star"></span>
+                </span>
+                <span class="sketch_quote_flourish_mark sketch_quote_flourish_mark_tarot" aria-hidden="true">◇</span>
+                <span class="sketch_quote_flourish_line" aria-hidden="true"></span>
+                <span class="sketch_quote_flourish_dot" aria-hidden="true"></span>
+                <span class="sketch_quote_flourish_sr">· ✦ ·</span>
+              </p>
             </div>
 
             <div class="verse verse_caution" aria-live="polite">
@@ -511,10 +523,20 @@
     <section id="sketch_stage" class="sketch_stage" aria-label="우주 배경" data-i18n-aria="sketch_stage">
       <div class="sketch_frame">
         <div id="sketch_space_bg" class="sketch_space_bg" aria-hidden="true"></div>
+        <!-- 상단 문장을 접으면 여기 작은 비눗방울로 내려와 부유합니다. -->
+        <div id="sketch_quote_bubbles" class="sketch_quote_bubbles" aria-label="저장된 문장 방울"></div>
         <!-- 시험용: 우주에 떠다니는 기쁨 캐릭터입니다. 바깥 껍질이 비눗방울처럼 울렁입니다. -->
-        <div id="sketch_float_joy_wrap" class="sketch_float_joy_wrap" aria-hidden="true">
+        <div id="sketch_float_joy_wrap" class="sketch_float_joy_wrap">
+          <!-- 비눗방울을 누르면 오로라의 '새로운 문장 보기'처럼 문장을 뽑습니다. -->
+          <button
+            type="button"
+            id="sketch_float_joy_hit"
+            class="sketch_float_joy_hit"
+            aria-label="새로운 문장 보기"
+            data-i18n-aria="draw_aurora"
+          ></button>
           <!-- 테두리와 배경을 한 덩어리로 묶어, 일렁임·크기를 같이 맞춥니다. -->
-          <div class="sketch_float_joy_bubble">
+          <div class="sketch_float_joy_bubble" aria-hidden="true">
             <!-- 기본 테두리 + 가는 구간(최대 2개, 양쪽 4단 테이퍼)이 테두리를 따라 이동합니다. -->
             <svg class="sketch_float_joy_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
               <circle class="rim_base" cx="26" cy="26" r="23"></circle>
@@ -540,6 +562,8 @@
                 <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
                 <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
               </g>
+              <!-- 감정 전환 시 새 색이 테두리를 한 바퀴 돌며 덮습니다. -->
+              <circle class="rim_mood_wipe" cx="26" cy="26" r="23"></circle>
             </svg>
             <!-- 포즈 전환 때 두 장을 겹쳐 페이드합니다. 원 크기(r=23)와 경계를 맞춥니다. -->
             <div class="sketch_float_joy_faces">
@@ -562,6 +586,55 @@
               >
             </div>
           </div>
+        </div>
+        <!-- 우주에 떠다니는 타로 비눗방울. 안쪽에 타로 카드가 들어갑니다. -->
+        <div id="sketch_float_tarot_wrap" class="sketch_float_joy_wrap sketch_float_tarot_wrap">
+          <button
+            type="button"
+            id="sketch_float_tarot_hit"
+            class="sketch_float_joy_hit sketch_float_tarot_hit"
+            aria-label="오늘의 질문 보기"
+            data-i18n-aria="tarot_question_label"
+          ></button>
+          <div class="sketch_float_joy_bubble sketch_float_tarot_bubble" aria-hidden="true">
+            <svg class="sketch_float_joy_rim sketch_float_tarot_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+              <circle class="rim_base" cx="26" cy="26" r="23"></circle>
+            </svg>
+            <div class="sketch_float_joy_faces sketch_float_tarot_faces">
+              <!-- 양면 카드: 뒤집기로 뒷면↔캐릭터를 바꿉니다. -->
+              <div id="sketch_float_tarot_flipper" class="sketch_float_tarot_flipper">
+                <img
+                  id="sketch_float_tarot_back"
+                  class="sketch_float_joy sketch_float_tarot_side sketch_float_tarot_back is_pose_visible"
+                  src="images/tarot/back_plain.jpg?v=20261123az"
+                  alt="타로 카드 뒷면"
+                  width="40"
+                  height="40"
+                  decoding="async"
+                >
+                <img
+                  id="sketch_float_tarot_card"
+                  class="sketch_float_joy sketch_float_tarot_side sketch_float_tarot_face is_pose_visible"
+                  src="images/tarot/back_plain.jpg?v=20261123az"
+                  alt=""
+                  width="40"
+                  height="40"
+                  decoding="async"
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 타로 방울을 누르면 중앙에 카드 캐릭터가 희미하게 나타났다가 사라집니다. -->
+        <div id="sketch_tarot_vision" class="sketch_tarot_vision" hidden aria-hidden="true">
+          <img
+            id="sketch_tarot_vision_image"
+            class="sketch_tarot_vision_image"
+            alt=""
+            width="216"
+            height="288"
+            decoding="async"
+          >
         </div>
       </div>
     </section>
@@ -632,21 +705,21 @@
   <script src="js/wise_quotes.js"></script>
   <script src="js/vignettes.js"></script>
   <script src="js/faces.js"></script>
-  <script src="js/sketch.js?v=20261213ap"></script>
+  <script src="js/sketch.js?v=20261214ag"></script>
   <script src="js/tarot_cards.js?v=20261127a"></script>
-  <script src="js/tarot.js?v=20261127a"></script>
+  <script src="js/tarot.js?v=20261214q"></script>
   <script src="js/validate.js"></script>
   <script src="js/picker.js?v=20261118f"></script>
   <script src="js/storage.js"></script>
   <script src="js/kinetic_text.js?v=20261128d"></script>
-  <script src="js/sparkle_text.js?v=20261210c"></script>
+  <script src="js/sparkle_text.js?v=20261214n"></script>
   <script src="js/sparkle_effects_common.js?v=20261210c"></script>
   <script src="js/sparkle_effects_extra.js?v=20261210b"></script>
   <script src="js/sparkle_effects_flashy.js?v=20261210c"></script>
   <script src="js/sparkle_effects_subtle.js?v=20261210c"></script>
   <script src="js/sparkle_effects_calm.js?v=20261210c"></script>
-  <script src="js/single_sentence.js?v=20261211a"></script>
-  <script src="js/app.js?v=20261213z"></script>
+  <script src="js/single_sentence.js?v=20261214h"></script>
+  <script src="js/app.js?v=20261214ag"></script>
   <script src="js/relation.js"></script>
   <script src="js/music.js?v=20261213c"></script>
   <script src="js/face_read.js?v=20261126a"></script>

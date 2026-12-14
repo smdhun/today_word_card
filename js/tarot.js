@@ -993,6 +993,10 @@
     console.error("타로 카드 칸을 찾지 못했습니다. 페이지를 새로고침해 주세요.");
   }
 
+  // 스케치 타로 비눗방울이 다음 카드·그림을 쓸 수 있게 열어 둡니다.
+  root.take_next_tarot_card = take_next_tarot_card;
+  root.tarot_face_src = face_src;
+
   if (document.documentElement.dataset.design === root.DESIGN_TAROT) {
     show_tarot_back();
   }

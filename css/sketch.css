@@ -26,18 +26,15 @@
   width: 100%;
   min-height: 0;
   margin: 0;
-  /* 오로라와 같이 제목 위 여백을 둡니다. */
-  padding: 24px 0 0;
+  /* 버튼 줄과 제목 사이 빈칸 12px */
+  padding: 12px 0 0;
   gap: 0;
 }
 
-@media (min-width: 760px) {
-  :root[data-design="sketch"] .stage {
-    padding-top: 32px;
-  }
-}
-
-/* 스케치 상단에도 오로라와 같은 제목을 보여 줍니다. */
+/*
+ * 스케치 상단 제목: 글자만 두고, 뒤는 우주 배경이 그대로 비치게 합니다.
+ * (감정색 글로우·박스 배경은 쓰지 않습니다.)
+ */
 :root[data-design="sketch"] .intro {
   position: relative;
   z-index: 30;
@@ -47,16 +44,22 @@
   align-items: center;
   padding: 0 16px;
   text-align: center;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :root[data-design="sketch"] .intro h1 {
   margin: 0;
-  color: #dfe2f1;
+  max-width: 100%;
   font-family: var(--font_label);
-  font-size: 24px;
+  font-size: clamp(17px, 4.6vw, 24px);
   font-weight: 600;
-  line-height: 34px;
+  line-height: 1.35;
   letter-spacing: -0.025em;
+  background: transparent;
+  box-shadow: none;
 }
 
 :root[data-design="sketch"] .title_tarot {
@@ -65,7 +68,15 @@
 
 :root[data-design="sketch"] .title_aurora {
   display: block;
-  text-shadow: 3px 4px 6px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  color: color-mix(in srgb, #e8eef8 78%, var(--sketch_title_tint, #f5c26b) 22%);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* 배경 글로우는 제거하고, 가독용 얇은 그림자만 둡니다. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  background: transparent;
+  box-shadow: none;
+  transition: color 0.45s ease;
 }
 
 :root[data-design="sketch"] .relation_guide,
@@ -92,9 +103,461 @@
   gap: 0;
 }
 
-:root[data-design="sketch"] .layout > .aurora_hero,
-:root[data-design="sketch"] .layout > .result_card {
+:root[data-design="sketch"] .layout > .aurora_hero {
   display: none !important;
+}
+
+/*
+ * 스케치 문장: 「마음에 드는 문장을 찾아볼까요」 바로 아래에 문장만 띄웁니다.
+ * 사각형 테두리·박스 배경은 쓰지 않습니다.
+ */
+:root[data-design="sketch"] .layout > .result_card {
+  display: none;
+  position: fixed;
+  top: var(--sketch_quote_top, 120px);
+  left: 50%;
+  bottom: auto;
+  z-index: 32;
+  width: min(92vw, 440px);
+  max-height: min(52vh, 420px);
+  margin: 0;
+  padding: 0 12px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  transform: translateX(-50%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-design="sketch"] .layout > .result_card.is_sketch_open {
+  display: block;
+}
+
+/*
+ * 스케치 문장은 left:50% + translateX(-50%)로 가운데에 둡니다.
+ * 공통 card_reveal이 transform을 none으로 바꾸면 우측으로 튀었다가
+ * 다시 중앙으로 들어오는 것처럼 보이므로, 스케치에서는 그 애니를 끕니다.
+ */
+:root[data-design="sketch"] .layout > .result_card.is_revealing {
+  animation: none;
+}
+
+:root[data-design="sketch"] .result_card::before,
+:root[data-design="sketch"] .result_card .card_inner::before {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+:root[data-design="sketch"] .result_card .card_inner {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-design="sketch"] .result_card #draw_button,
+:root[data-design="sketch"] .result_card #tarot_stage,
+:root[data-design="sketch"] .result_card #tarot_reading,
+:root[data-design="sketch"] .result_card #card_empty,
+:root[data-design="sketch"] .result_card #face_reading,
+:root[data-design="sketch"] .result_card .card_head,
+:root[data-design="sketch"] .result_card .verse_caution,
+:root[data-design="sketch"] .result_card .verse_wise,
+:root[data-design="sketch"] .result_card .verse_lead .verse_label {
+  display: none !important;
+}
+
+:root[data-design="sketch"] .result_card .card_body {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 스케치 무대에는 주인공 대사(밤의 한 줄) 글자만 올립니다. */
+:root[data-design="sketch"] .result_card .verse_lead {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-design="sketch"] .result_card .sentence_lead {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #eef3fb;
+  /* 이전 16px의 2배 — 상단 문장이 멀리서도 잘 보이게 */
+  font-size: 32px;
+  line-height: 48px;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* 상단 문장 아래 구분 표기 (좋은말=별빛 / 타로=◇) */
+.sketch_quote_flourish {
+  position: relative;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(236, 244, 255, 0.9);
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.92);
+  filter: blur(3px);
+}
+
+:root[data-design="sketch"] .result_card.is_sketch_open .sketch_quote_flourish:not([hidden]) {
+  display: flex;
+}
+
+.sketch_quote_flourish.is_revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1),
+    filter 0.95s ease;
+}
+
+.sketch_quote_flourish_line {
+  display: block;
+  width: 2.4em;
+  height: 1px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.sketch_quote_flourish_dot {
+  display: none;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sketch_quote_flourish_mark {
+  display: none;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.sketch_quote_flourish_sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* —— 좋은말: 감정색 빛줄기 + 작은 별 —— */
+.sketch_quote_flourish.is_good_word {
+  gap: 0.48em;
+}
+
+.sketch_quote_flourish.is_good_word .sketch_quote_flourish_dot {
+  display: block;
+  background: color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 70%, #ffffff 30%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--sketch_title_glow, rgba(245, 194, 107, 0.4)) 80%, transparent);
+  opacity: 0.85;
+}
+
+.sketch_quote_flourish.is_good_word .sketch_quote_flourish_line {
+  width: 3.1em;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 35%, transparent) 22%,
+    rgba(255, 248, 235, 0.78) 50%,
+    color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 35%, transparent) 78%,
+    transparent 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--sketch_title_glow, rgba(245, 194, 107, 0.28)) 70%, transparent);
+}
+
+.sketch_quote_flourish.is_good_word .sketch_quote_flourish_mark_good {
+  display: grid;
+  place-items: center;
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.sketch_quote_flourish.is_good_word .sketch_quote_flourish_star {
+  display: block;
+  width: 0.55em;
+  height: 0.55em;
+  background: color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 55%, #fff8e8 45%);
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  filter:
+    drop-shadow(0 0 4px color-mix(in srgb, var(--sketch_title_glow, rgba(245, 194, 107, 0.45)) 90%, transparent))
+    drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
+  transform-origin: center;
+}
+
+.sketch_quote_flourish.is_good_word.is_revealed .sketch_quote_flourish_star {
+  animation: sketchFlourishGoodStar 2.8s ease-in-out 0.35s infinite;
+}
+
+.sketch_quote_flourish.is_good_word.is_revealed .sketch_quote_flourish_dot {
+  animation: sketchFlourishGoodDot 2.8s ease-in-out 0.35s infinite;
+}
+
+@keyframes sketchFlourishGoodStar {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12) rotate(12deg);
+  }
+}
+
+@keyframes sketchFlourishGoodDot {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+/* —— 타로 질문: 금보라 빛줄기 + ◇ —— */
+.sketch_quote_flourish.is_tarot_quote .sketch_quote_flourish_line {
+  width: 2.6em;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(214, 188, 255, 0.15) 18%,
+    rgba(255, 228, 186, 0.7) 50%,
+    rgba(214, 188, 255, 0.15) 82%,
+    transparent 100%
+  );
+  box-shadow: 0 0 6px rgba(255, 220, 170, 0.25);
+}
+
+.sketch_quote_flourish.is_tarot_quote .sketch_quote_flourish_mark_tarot {
+  display: inline-block;
+  font-size: 0.7em;
+  color: #ffe7c2;
+  text-shadow:
+    0 0 8px rgba(255, 220, 170, 0.55),
+    0 0 16px rgba(186, 160, 255, 0.35),
+    0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.sketch_quote_flourish.is_tarot_quote.is_revealed .sketch_quote_flourish_mark_tarot {
+  animation: sketchFlourishTarotGem 2.4s ease-in-out 0.4s infinite;
+}
+
+@keyframes sketchFlourishTarotGem {
+  0%,
+  100% {
+    opacity: 0.82;
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.25);
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch_quote_flourish,
+  .sketch_quote_flourish.is_revealed {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+
+  .sketch_quote_flourish.is_good_word.is_revealed .sketch_quote_flourish_star,
+  .sketch_quote_flourish.is_good_word.is_revealed .sketch_quote_flourish_dot,
+  .sketch_quote_flourish.is_tarot_quote.is_revealed .sketch_quote_flourish_mark_tarot {
+    animation: none;
+  }
+}
+
+/*
+ * 접힌 문장 비눗방울: 화면 하단 근처에서 조용히 떠다닙니다.
+ * 터치하면 다시 상단 문장으로 펼칩니다.
+ */
+.sketch_quote_bubbles {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/*
+ * 중앙 물방울 색은 생성 시 방울에 박아 둔 --sketch_title_tint / --sketch_title_glow 를 씁니다.
+ * (루트 감정 변수가 바뀌어도 이미 만든 방울 색은 그대로입니다.)
+ */
+.sketch_quote_bubble {
+  position: absolute;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.22) 26%, transparent 50%),
+    radial-gradient(
+      circle at 50% 55%,
+      color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 78%, #ffffff 22%) 0%,
+      color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 55%, rgba(180, 210, 255, 0.35)) 42%,
+      rgba(120, 160, 220, 0.16) 72%,
+      rgba(80, 120, 180, 0.08) 100%
+    );
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--sketch_title_glow, rgba(245, 194, 107, 0.28)) 85%, transparent),
+    0 0 6px color-mix(in srgb, var(--sketch_title_tint, #f5c26b) 45%, transparent),
+    inset 0 0 7px rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate(-50%, -50%);
+}
+
+.sketch_quote_bubble.is_flying {
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* 하단→상단: 원형 유지한 채 곡선으로 떠오를 때 */
+.sketch_quote_bubble.is_rising {
+  z-index: 62;
+  pointer-events: none;
+  animation: none !important;
+  border-radius: 50% !important;
+}
+
+.sketch_quote_bubble.is_floating {
+  animation: sketchQuoteBubbleFloat var(--quote_float_dur, 9s) ease-in-out var(--quote_float_delay, 0s) infinite;
+}
+
+.sketch_quote_bubble:focus-visible {
+  outline: 2px solid rgba(186, 230, 253, 0.75);
+  outline-offset: 3px;
+}
+
+/*
+ * 타로 질문 방울: 남색 물방울 안에 초승달(moon.png)만 올립니다.
+ * 카드 전체·마스크를 축소하지 않아 작은 원에서도 달이 또렷합니다.
+ */
+.sketch_quote_bubble.is_tarot_quote {
+  overflow: hidden;
+  border-color: rgba(214, 188, 255, 0.62);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 24%, transparent 48%),
+    #02132a;
+  box-shadow:
+    0 0 14px rgba(167, 139, 250, 0.42),
+    0 0 6px rgba(214, 188, 255, 0.28),
+    inset 0 0 7px rgba(255, 236, 210, 0.22);
+}
+
+.sketch_quote_tarot_face {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * 초승달만 잘라 둔 작은 PNG를 방울 안에 크게 넣습니다.
+ * (원본 moon.png는 카드 전체라 축소하면 달이 점으로 사라집니다.)
+ */
+.sketch_quote_tarot_moon {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  z-index: 2;
+  display: block;
+  width: 72%;
+  height: 72%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0 2px rgba(255, 220, 160, 0.55));
+}
+
+@keyframes sketchQuoteBubbleFloat {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+
+  35% {
+    transform: translate(-50%, -50%) translate(4px, -6px);
+  }
+
+  70% {
+    transform: translate(-50%, -50%) translate(-5px, 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch_quote_bubble.is_floating {
+    animation: none;
+  }
 }
 
 :root[data-design="sketch"] .layout > .panel {
@@ -196,6 +659,35 @@
   box-shadow: 0 0 20px -4px rgba(76, 215, 246, 0.45);
 }
 
+/* 같은 감정 버튼을 다시 눌렀을 때 외곽이 한 번 커지며 선택감을 줍니다. */
+:root[data-design="sketch"] .choice.is_mood_press_pulse {
+  animation: sketch_mood_press_pulse 0.5s ease-out;
+}
+
+@keyframes sketch_mood_press_pulse {
+  0% {
+    border-color: rgba(76, 215, 246, 0.95);
+    box-shadow:
+      0 0 0 0 rgba(76, 215, 246, 0.55),
+      0 0 22px -2px rgba(76, 215, 246, 0.7);
+    transform: scale(1);
+  }
+
+  40% {
+    border-color: rgba(160, 240, 255, 1);
+    box-shadow:
+      0 0 0 5px rgba(76, 215, 246, 0.32),
+      0 0 28px -2px rgba(76, 215, 246, 0.85);
+    transform: scale(1.06);
+  }
+
+  100% {
+    border-color: rgba(76, 215, 246, 0.55);
+    box-shadow: 0 0 20px -4px rgba(76, 215, 246, 0.45);
+    transform: scale(1);
+  }
+}
+
 :root[data-design="sketch"] .choice:has(input:checked) .choice_name {
   color: var(--secondary);
 }
@@ -228,9 +720,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 목록을 열어도 위 띠를 고정하지 않습니다. */
-:root[data-design="sketch"].is_music_list_open .top_bar {
+/*
+ * 목록을 열어도 위 띠를 고정하지 않습니다.
+ * 제목(z-index 30)보다 위에 두어, 음악·언어 리스트가 문구를 덮게 합니다.
+ */
+:root[data-design="sketch"].is_music_list_open .top_bar,
+:root[data-design="sketch"].is_language_list_open .top_bar {
   position: sticky;
+  z-index: 50;
 }
 
 /* 남은 화면 전체를 우주 배경으로 채웁니다. */
@@ -463,6 +960,34 @@
   will-change: top, left, transform;
 }
 
+/* 스케치에서만 비눗방울을 눌러 문장을 뽑습니다. 터치 영역은 방울보다 조금 넓힙니다. */
+:root[data-design="sketch"] .sketch_float_joy_wrap {
+  pointer-events: auto;
+}
+
+.sketch_float_joy_hit {
+  position: absolute;
+  inset: -16px;
+  z-index: 6;
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-design="sketch"] .sketch_float_joy_hit {
+  display: block;
+}
+
+.sketch_float_joy_hit:focus-visible {
+  outline: 2px solid rgba(186, 230, 253, 0.7);
+  outline-offset: 2px;
+}
+
 /*
  * 테두리 SVG + 배경 이미지를 한 칸에 둡니다.
  * 일렁임(scale)을 여기서 같이 적용해, 경계가 어긋나지 않게 합니다.
@@ -495,7 +1020,8 @@
     drop-shadow(0 0 0.6px var(--rim_glow_near, rgba(255, 236, 190, 0.55)))
     drop-shadow(0 0 2.2px var(--rim_glow_mid, rgba(245, 194, 107, 0.28)))
     drop-shadow(0 0 5px var(--rim_glow_far, rgba(212, 160, 70, 0.12)));
-  transition: filter 0.45s ease;
+  /* 감정 바꿀 때 테두리 광채도 빨리 따라가게 합니다. */
+  transition: filter 0.18s ease;
 }
 
 .sketch_float_joy_rim .rim_base,
@@ -505,7 +1031,28 @@
   /* 감정별 테두리 색(--rim_stroke). 기본은 기쁨(노랑) */
   stroke: var(--rim_stroke, rgba(255, 236, 180, 0.9));
   stroke-linecap: round;
-  transition: stroke 0.45s ease;
+}
+
+/*
+ * 감정 색 자국: 기본 테두리보다 얇은 선이 가는 구간을 따라 한 바퀴 칠합니다.
+ */
+.sketch_float_joy_rim .rim_mood_wipe {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.345;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sketch_float_joy_rim.is_mood_wiping .rim_mood_wipe {
+  opacity: 1;
+}
+
+/* 색칠하는 동안, 움직이는 가는 구간도 새 감정 색으로 보입니다. */
+.sketch_float_joy_rim.is_mood_wiping .rim_travel,
+.sketch_float_joy_rim.is_mood_wiping .rim_taper {
+  stroke: var(--rim_wipe_stroke, var(--rim_stroke, rgba(255, 236, 180, 0.9)));
 }
 
 .sketch_float_joy_rim .rim_base {
@@ -576,11 +1123,53 @@
   width: calc(100% * 46 / 52);
   height: calc(100% * 46 / 52);
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+/* 유리 구처럼 보이는 하이라이트·가장자리 안개입니다. */
+.sketch_float_joy_faces::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 42%,
+    rgba(210, 230, 255, 0.1) 62%,
+    rgba(180, 210, 255, 0.16) 78%,
+    transparent 92%
+  );
+  filter: blur(1.4px);
+}
+
+.sketch_float_joy_faces::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 32% 26%,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.12) 18%,
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 50% 58%,
+      transparent 38%,
+      rgba(30, 50, 90, 0.1) 70%,
+      rgba(12, 22, 48, 0.22) 100%
+    );
 }
 
 .sketch_float_joy {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -608,6 +1197,163 @@
   display: block;
 }
 
+/* 타로 비눗방울: 캐릭터 방울과 같은 크기·떠다님, 테두리는 타로 금보라 톤 */
+.sketch_float_tarot_wrap {
+  /* 캐릭터와 겹치지 않게 시작 자리만 다르게 둡니다. */
+  top: 48%;
+  left: 28%;
+  z-index: 19;
+  --rim_stroke: rgba(214, 188, 255, 0.92);
+  --rim_glow_near: rgba(230, 210, 255, 0.55);
+  --rim_glow_mid: rgba(167, 139, 250, 0.34);
+  --rim_glow_far: rgba(139, 92, 246, 0.16);
+}
+
+:root[data-design="sketch"] .sketch_float_tarot_wrap {
+  display: block;
+  pointer-events: auto;
+}
+
+:root[data-design="sketch"] .sketch_float_tarot_hit {
+  display: block;
+}
+
+/*
+ * 타로 방울 터치 시 화면 중앙에 카드 캐릭터가 희미하게 떠올랐다가 사라집니다.
+ * 터치·문장보다 아래 층에 두어 가리지 않습니다.
+ */
+.sketch_tarot_vision {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 28;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: min(48vw, 260px);
+  height: auto;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  /* 부모는 항상 보이게 두고, 투명도는 이미지 애니만 담당합니다. */
+  opacity: 1;
+}
+
+.sketch_tarot_vision.is_playing {
+  display: flex;
+}
+
+.sketch_tarot_vision_image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 22%;
+  border-radius: 12px;
+  box-shadow:
+    0 0 36px rgba(186, 160, 255, 0.28),
+    0 12px 40px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  filter: blur(14px) brightness(1.05);
+  transform: scale(0.94);
+}
+
+/* 천천히 선명해졌다가, 잠시 머물고, 다시 희미해집니다. */
+.sketch_tarot_vision.is_playing .sketch_tarot_vision_image {
+  animation: sketchTarotVisionSoft 6.8s ease-in-out forwards;
+}
+
+@keyframes sketchTarotVisionSoft {
+  0% {
+    opacity: 0;
+    filter: blur(14px) brightness(1.08);
+    transform: scale(0.94);
+  }
+  28% {
+    opacity: 0.72;
+    filter: blur(1px) brightness(1.02);
+    transform: scale(1);
+  }
+  55% {
+    opacity: 0.66;
+    filter: blur(0.5px) brightness(1);
+    transform: scale(1.01);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(12px) brightness(1.05);
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch_tarot_vision.is_playing .sketch_tarot_vision_image {
+    animation: sketchTarotVisionSoftReduced 2.4s ease-in-out forwards;
+  }
+
+  @keyframes sketchTarotVisionSoftReduced {
+    0% {
+      opacity: 0;
+      filter: none;
+      transform: scale(1);
+    }
+    20%,
+    70% {
+      opacity: 0.7;
+      filter: none;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      filter: none;
+      transform: scale(1);
+    }
+  }
+}
+
+/* 타로 방울: 원 안에서 카드처럼 Y축으로 뒤집습니다. */
+.sketch_float_tarot_faces {
+  perspective: 320px;
+  overflow: hidden;
+}
+
+.sketch_float_tarot_flipper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+.sketch_float_tarot_flipper.is_face_up {
+  transform: rotateY(180deg);
+}
+
+.sketch_float_tarot_faces .sketch_float_tarot_side {
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 1;
+  transition: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 뒷면(기본) · 앞면은 180° 뒤집혀 붙어 있습니다. */
+.sketch_float_tarot_faces .sketch_float_tarot_back {
+  transform: rotateY(0deg);
+  object-position: center;
+}
+
+.sketch_float_tarot_faces .sketch_float_tarot_face {
+  transform: rotateY(180deg);
+  object-position: center 28%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sketch_space_bg > div:first-child,
   .sketch_space_bg .ambient-particle,
@@ -624,7 +1370,8 @@
   .sketch_float_joy_bubble,
   .sketch_float_joy_rim,
   .sketch_float_joy_wrap::after,
-  .sketch_float_joy {
+  .sketch_float_joy,
+  .sketch_float_tarot_flipper {
     animation: none !important;
     transition: none !important;
   }
@@ -647,7 +1394,8 @@
   }
 
   .sketch_float_joy_rim .rim_travel,
-  .sketch_float_joy_rim .rim_taper {
+  .sketch_float_joy_rim .rim_taper,
+  .sketch_float_joy_rim .rim_mood_wipe {
     opacity: 0;
   }
 
