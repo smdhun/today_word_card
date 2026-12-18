@@ -1,8 +1,8 @@
 /**
- * 타로, 오로라, 스케치, 인간관계 화면을 바꾸고, 고른 화면을 브라우저에 기억합니다.
- * 휴대폰에서는 손가락을 가로로 밀면 오로라, 타로, 스케치 순으로 바뀝니다.
- * 스케치에서 같은 방향(뮤직 버튼 쪽)으로 밀면 노래 목록이 열립니다.
- * 화면이 그려지기 전에 오로라로 정해야 타로가 깜빡이지 않으므로 head에서 불러옵니다.
+ * 스케치, 오로라, 타로, 인간관계 화면을 바꾸고, 고른 화면을 브라우저에 기억합니다.
+ * 휴대폰에서는 손가락을 가로로 밀면 스케치, 오로라, 타로 순으로 바뀝니다.
+ * 타로(마지막 화면)에서 같은 방향(뮤직 버튼 쪽)으로 밀면 노래 목록이 열립니다.
+ * 화면이 그려지기 전에 스케치로 정해야 다른 화면이 깜빡이지 않으므로 head에서 불러옵니다.
  */
 (function init_design() {
   const root = (window.TodayWordCard = window.TodayWordCard || {});
@@ -21,7 +21,7 @@
 
   /**
    * 고른 디자인을 저장합니다. 성공하면 true를 돌려줍니다.
-   * 다음 실행의 첫 화면은 이 값과 상관없이 오로라입니다.
+   * 다음 실행의 첫 화면은 이 값과 상관없이 스케치입니다.
    */
   function save_design(design) {
     try {
@@ -242,37 +242,37 @@
 
   /**
    * 손가락 방향의 옆 화면입니다. 왼쪽(-1)은 다음, 오른쪽(1)은 이전입니다.
-   * 순서는 오로라, 타로, 스케치입니다. 끝에서는 빈 문자열입니다.
+   * 순서는 스케치, 오로라, 타로입니다. 끝에서는 빈 문자열입니다.
    */
   function design_beside(direction) {
     const current_design = document.documentElement.dataset.design;
     if (direction < 0) {
+      if (current_design === root.DESIGN_SKETCH) {
+        return root.DESIGN_AURORA;
+      }
       if (current_design === root.DESIGN_AURORA) {
         return root.DESIGN_TAROT;
-      }
-      if (current_design === root.DESIGN_TAROT) {
-        return root.DESIGN_SKETCH;
       }
       return "";
     }
     if (direction > 0) {
-      if (current_design === root.DESIGN_SKETCH) {
-        return root.DESIGN_TAROT;
-      }
       if (current_design === root.DESIGN_TAROT) {
         return root.DESIGN_AURORA;
+      }
+      if (current_design === root.DESIGN_AURORA) {
+        return root.DESIGN_SKETCH;
       }
     }
     return "";
   }
 
   /**
-   * 스케치에서 뮤직 버튼 쪽으로 미는 손인지 확인합니다.
-   * 버튼은 스케치 오른쪽에 있고, 다음 화면으로 가는 손과 같이 왼쪽으로 움직입니다.
+   * 타로(마지막 화면)에서 뮤직 버튼 쪽으로 미는 손인지 확인합니다.
+   * 버튼은 타로 오른쪽에 있고, 다음 화면으로 가는 손과 같이 왼쪽으로 움직입니다.
    * 목록이 이미 열려 있으면 같은 손이 목록을 접습니다.
    */
   function is_sketch_music_swipe(delta_x) {
-    return document.documentElement.dataset.design === root.DESIGN_SKETCH && delta_x < 0;
+    return document.documentElement.dataset.design === root.DESIGN_TAROT && delta_x < 0;
   }
 
   /**
@@ -951,22 +951,23 @@
   });
 
   /**
-   * 오로라가 보인 뒤 음악 질문을 엽니다. 타로로 넘기는 동작은 하지 않습니다.
+   * 첫 스케치 화면이 보인 뒤 음악 질문을 엽니다. 다른 화면으로 넘기지 않습니다.
    */
   function open_starting_aurora() {
     try {
       if (has_left_opening_tarot || is_slide_playing) {
         return;
       }
-      if (document.documentElement.dataset.design !== root.DESIGN_AURORA) {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
         return;
       }
       if (is_overlay_open("music_offer") || is_overlay_open("camera_sheet")) {
         return;
       }
-      notify_aurora_swipe(root.DESIGN_AURORA);
+      // 기존 음악 질문 연결(today_word_aurora_swipe)을 그대로 씁니다.
+      document.dispatchEvent(new CustomEvent("today_word_aurora_swipe"));
     } catch (error) {
-      console.error("첫 오로라 화면에서 음악 질문을 열지 못했습니다. Music 버튼으로 음악을 고를 수 있습니다.", error);
+      console.error("첫 스케치 화면에서 음악 질문을 열지 못했습니다. Music 버튼으로 음악을 고를 수 있습니다.", error);
     }
   }
 
@@ -1020,8 +1021,8 @@
         return;
       }
 
-      // 실행할 때마다 오로라로 시작합니다. 타로 화면은 먼저 보이지 않습니다.
-      apply_design(root.DESIGN_AURORA);
+      // 실행할 때마다 스케치로 시작합니다. 다른 화면은 먼저 보이지 않습니다.
+      apply_design(root.DESIGN_SKETCH);
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", bind_design_buttons);

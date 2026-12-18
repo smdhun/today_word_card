@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark" data-design="aurora">
+<html lang="ko" data-theme="dark" data-design="sketch">
 <head>
   <meta charset="UTF-8">
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TQ4C3GMC"></script>
@@ -96,19 +96,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261210d">
   <link rel="stylesheet" href="css/aurora.css?v=20261210a">
-  <link rel="stylesheet" href="css/sketch.css?v=20261214ag">
+  <link rel="stylesheet" href="css/sketch.css?v=20261217f">
   <link rel="stylesheet" href="css/relation.css">
   <link rel="stylesheet" href="css/language.css?v=20261213b">
   <link rel="stylesheet" href="css/kinetic.css?v=20261128a">
   <link rel="stylesheet" href="css/sparkle.css?v=20261128a">
   <link rel="stylesheet" href="css/single_sentence.css?v=20261210a">
   <!-- 화면이 그려지기 전에 디자인을 정해야 색이 깜빡이지 않습니다. -->
-  <script src="js/constants.js?v=20261126a"></script>
+  <script src="js/constants.js?v=20261217d"></script>
   <!-- 기억해 둔 언어를 먼저 받아 두어야 한국어가 잠깐 보였다 바뀌지 않습니다. -->
   <script src="js/i18n.js?v=20261214a"></script>
   <!-- 오로라 문장, 격언, 타로 글을 고른 언어로 바꿉니다. i18n.js 다음이어야 합니다. -->
   <script src="js/content_i18n.js?v=20261127c"></script>
-  <script src="js/design.js?v=20261126a"></script>
+  <script src="js/design.js?v=20261217d"></script>
 </head>
 <body>
   <!-- 아이콘 모음. 화면에는 보이지 않고, 아래에서 <use>로 꺼내 씁니다. -->
@@ -139,12 +139,12 @@
       </div>
     </div>
     <div class="top_bar_inner">
-      <!-- 처음에는 오로라가 눌려 있습니다. 인간관계는 글을 남겨 두고 태그만 숨깁니다. -->
+      <!-- 처음에는 스케치가 눌려 있습니다. 순서는 스케치 → 오로라 → 타로 → 뮤직입니다. -->
       <div class="top_actions">
         <div class="design_switch" role="group" aria-label="화면 디자인" data-i18n-aria="design_group">
-          <button id="design_aurora" class="design_button" type="button" data-design-button data-design="aurora" aria-pressed="true">Aurora</button>
+          <button id="design_sketch" class="design_button" type="button" data-design-button data-design="sketch" aria-pressed="true">Sketch</button>
+          <button id="design_aurora" class="design_button" type="button" data-design-button data-design="aurora" aria-pressed="false">Aurora</button>
           <button id="design_tarot" class="design_button" type="button" data-design-button data-design="tarot" aria-pressed="false">Tarot</button>
-          <button id="design_sketch" class="design_button" type="button" data-design-button data-design="sketch" aria-pressed="false">Sketch</button>
           <button id="design_relation" class="design_button" type="button" data-design-button data-design="relation" aria-pressed="false" hidden>인간관계</button>
         </div>
         <!-- 화면 버튼이 아닙니다. 인간관계 오른쪽에서 곡 목록만 엽니다. -->
@@ -597,8 +597,31 @@
             data-i18n-aria="tarot_question_label"
           ></button>
           <div class="sketch_float_joy_bubble sketch_float_tarot_bubble" aria-hidden="true">
+            <!-- 오로라 방울과 같이, 가는 구간이 테두리를 따라 이동합니다. -->
             <svg class="sketch_float_joy_rim sketch_float_tarot_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
               <circle class="rim_base" cx="26" cy="26" r="23"></circle>
+              <g class="rim_zone" data-zone="0">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
+              <g class="rim_zone" data-zone="1">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
             </svg>
             <div class="sketch_float_joy_faces sketch_float_tarot_faces">
               <!-- 양면 카드: 뒤집기로 뒷면↔캐릭터를 바꿉니다. -->
@@ -625,14 +648,66 @@
             </div>
           </div>
         </div>
+        <!-- 우주에 떠다니는 얼굴찾기(렌즈) 비눗방울. 누르면 오로라와 같은 카메라 창을 엽니다. -->
+        <div id="sketch_float_face_wrap" class="sketch_float_joy_wrap sketch_float_face_wrap">
+          <button
+            type="button"
+            id="sketch_float_face_hit"
+            class="sketch_float_joy_hit sketch_float_face_hit"
+            aria-label="나의 얼굴에서 찾아보기"
+            data-i18n-aria="camera_open"
+          ></button>
+          <div class="sketch_float_joy_bubble sketch_float_face_bubble" aria-hidden="true">
+            <svg class="sketch_float_joy_rim sketch_float_face_rim" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+              <circle class="rim_base" cx="26" cy="26" r="23"></circle>
+              <g class="rim_zone" data-zone="0">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
+              <g class="rim_zone" data-zone="1">
+                <circle class="rim_taper rim_taper_out_a" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_out_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_travel" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_d" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_c" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_b" cx="26" cy="26" r="23"></circle>
+                <circle class="rim_taper rim_taper_in_a" cx="26" cy="26" r="23"></circle>
+              </g>
+            </svg>
+            <div class="sketch_float_joy_faces sketch_float_face_faces">
+              <!-- A 렌즈: 카메라처럼 보이는 원 + 십자 가이드 -->
+              <div class="sketch_float_face_lens" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
         <!-- 타로 방울을 누르면 중앙에 카드 캐릭터가 희미하게 나타났다가 사라집니다. -->
-        <div id="sketch_tarot_vision" class="sketch_tarot_vision" hidden aria-hidden="true">
+        <div id="sketch_tarot_vision" class="sketch_center_vision sketch_tarot_vision" hidden aria-hidden="true">
           <img
             id="sketch_tarot_vision_image"
-            class="sketch_tarot_vision_image"
+            class="sketch_center_vision_image sketch_tarot_vision_image"
             alt=""
             width="216"
             height="288"
+            decoding="async"
+          >
+        </div>
+        <!-- 캐릭터 방울을 누르면 중앙에 오로라 캐릭터 원본(별하늘 배경 포함)이 나타났다가 사라집니다. -->
+        <div id="sketch_aurora_vision" class="sketch_center_vision sketch_aurora_vision" hidden aria-hidden="true">
+          <img
+            id="sketch_aurora_vision_image"
+            class="sketch_center_vision_image sketch_aurora_vision_image"
+            alt=""
+            width="640"
+            height="349"
             decoding="async"
           >
         </div>
@@ -705,7 +780,7 @@
   <script src="js/wise_quotes.js"></script>
   <script src="js/vignettes.js"></script>
   <script src="js/faces.js"></script>
-  <script src="js/sketch.js?v=20261214ag"></script>
+  <script src="js/sketch.js?v=20261217f"></script>
   <script src="js/tarot_cards.js?v=20261127a"></script>
   <script src="js/tarot.js?v=20261214q"></script>
   <script src="js/validate.js"></script>
@@ -719,9 +794,9 @@
   <script src="js/sparkle_effects_subtle.js?v=20261210c"></script>
   <script src="js/sparkle_effects_calm.js?v=20261210c"></script>
   <script src="js/single_sentence.js?v=20261214h"></script>
-  <script src="js/app.js?v=20261214ag"></script>
+  <script src="js/app.js?v=20261217f"></script>
   <script src="js/relation.js"></script>
   <script src="js/music.js?v=20261213c"></script>
-  <script src="js/face_read.js?v=20261126a"></script>
+  <script src="js/face_read.js?v=20261217g"></script>
 </body>
 </html>

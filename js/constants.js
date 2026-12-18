@@ -27,8 +27,8 @@
   root.DESIGN_AURORA = "aurora";
   root.DESIGN_SKETCH = "sketch";
   root.DESIGN_RELATION = "relation";
-  // 이름을 모를 때 쓰는 화면입니다. 처음 실행은 오로라로 엽니다.
-  root.DESIGN_DEFAULT = root.DESIGN_TAROT;
+  // 이름을 모를 때·첫 실행에 쓰는 화면입니다. 스케치로 엽니다.
+  root.DESIGN_DEFAULT = root.DESIGN_SKETCH;
   root.DESIGN_STORAGE_KEY = "today_word_card_design";
   // 위쪽 버튼 안내를 이미 본 브라우저인지 기억하는 서랍 이름입니다.
   root.DESIGN_HINT_KEY = "today_word_card_design_hint";

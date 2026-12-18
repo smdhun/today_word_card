@@ -28,7 +28,7 @@
   // 타로나 스케치에서 오로라로 돌아오면 처음 실행처럼 다시 시작합니다.
   let has_user_stopped_intro = false;
   // 직전에 보던 화면입니다. 다른 화면에서 오로라로 들어왔는지 구분합니다.
-  let last_design = root.DESIGN_AURORA || "aurora";
+  let last_design = root.DESIGN_SKETCH || "sketch";
   let intro_timer = 0;
   // 한 바퀴에 여섯 기분을 한 번씩 담습니다. 비면 다시 섞습니다.
   let intro_queue = [];
@@ -896,8 +896,8 @@
       if (typeof root.set_sketch_float_mood === "function") {
         root.set_sketch_float_mood(mood_id);
       }
-      // 캐릭터 방울 터치와 같은 길로 문장을 엽니다.
-      on_sketch_bubble_tap();
+      // 감정 버튼이 이미 캐릭터를 바꾸므로, 방울 터치의 추가 포즈 변경은 건너뜁니다.
+      on_sketch_bubble_tap({ skip_pose_change: true });
     } catch (error) {
       console.error("감정 선택과 문장 뽑기를 맞추지 못했습니다. 다시 눌러 주세요.", error);
     }
@@ -1066,6 +1066,65 @@
   }
 
   /**
+   * 스케치에서 얼굴 읽기 결과를 상단 문장·감정 방울에 반영합니다.
+   */
+  function show_sketch_face_reading(reading) {
+    try {
+      check_radio("mood", reading.mood_id);
+      if (typeof root.set_sketch_float_mood === "function") {
+        root.set_sketch_float_mood(reading.mood_id);
+      }
+      // 스케치에서는 얼굴 추천 칸 대신, 고른 문장을 상단 키네틱으로 엽니다.
+      let quote_text = "";
+      if (reading.is_lead_visible && reading.lead_text) {
+        quote_text = reading.lead_text;
+      } else if (reading.is_caution_visible && reading.caution_text) {
+        quote_text = reading.caution_text;
+      } else if (Array.isArray(reading.quotes) && reading.quotes.length) {
+        const first = reading.quotes[0];
+        quote_text = (first && (first.text || first.line || first)) || "";
+      }
+      quote_text = String(quote_text || "").trim();
+      if (!quote_text) {
+        console.error("스케치에 올릴 얼굴 추천 문장이 비어 있습니다. 다시 찍어 주세요.");
+        show_error(root.MESSAGES.draw_failed, "sketch_float_face_hit");
+        return false;
+      }
+      if (is_sketch_quote_open()) {
+        dismiss_sketch_quote_to_bubble();
+      }
+      open_sketch_quote_with_text(quote_text);
+      clear_messages();
+      return true;
+    } catch (error) {
+      console.error("스케치 얼굴 추천을 보여주지 못했습니다. 감정을 직접 고른 뒤 뽑아 주세요.", error);
+      show_error(root.MESSAGES.draw_failed, "sketch_float_face_hit");
+      return false;
+    }
+  }
+
+  /**
+   * 스케치 렌즈 방울을 누르면 오로라와 같은 얼굴 촬영 창을 엽니다.
+   */
+  function on_sketch_face_bubble_tap() {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      stop_intro_faces_for_user();
+      if (typeof root.open_face_camera_sheet === "function") {
+        root.open_face_camera_sheet();
+        return;
+      }
+      console.error("얼굴 촬영 기능을 찾지 못했습니다.");
+      show_error(root.MESSAGES.draw_failed, "sketch_float_face_hit");
+    } catch (error) {
+      console.error("얼굴찾기 방울을 열지 못했습니다. 다시 눌러 주세요.", error);
+      show_error(root.MESSAGES.draw_failed, "sketch_float_face_hit");
+    }
+  }
+
+  /**
    * 읽은 기분의 그림과, 형태가 고른 두 칸을 카드에 올립니다.
    */
   function show_face_reading(reading) {
@@ -1086,6 +1145,10 @@
       if (reading.is_caution_visible && !reading.caution_text) {
         console.error("사색의 결이 비어 있습니다. 다시 찍어 주세요.");
         return false;
+      }
+      // 스케치에서는 카드 칸 대신 상단 문장·방울로 이어집니다.
+      if (document.documentElement.dataset.design === root.DESIGN_SKETCH) {
+        return show_sketch_face_reading(reading);
       }
       check_radio("mood", reading.mood_id);
       const label = document.getElementById("face_reading_label");
@@ -1722,7 +1785,8 @@
       if (
         target.closest(
           "#sketch_float_joy_hit, #sketch_float_joy_wrap, " +
-          "#sketch_float_tarot_hit, #sketch_float_tarot_wrap, .sketch_quote_bubble, " +
+          "#sketch_float_tarot_hit, #sketch_float_tarot_wrap, " +
+          "#sketch_float_face_hit, #sketch_float_face_wrap, .sketch_quote_bubble, " +
           ".mood_grid, .top_bar, #result_card, .lang_box, .music_box, .design_hint, " +
           "button, a, input, label"
         )
@@ -1738,12 +1802,15 @@
   /**
    * 스케치 캐릭터 비눗방울을 누르면 다음 문장을 뽑고 상단에 키네틱으로 보여 줍니다.
    * 이미 상단에 문장이 있으면 그걸 먼저 작은 방울로 접은 뒤 새 문장을 엽니다.
+   * options.skip_pose_change: 감정 버튼처럼 이미 캐릭터를 바꿨으면 true
    */
-  function on_sketch_bubble_tap() {
+  function on_sketch_bubble_tap(options) {
     try {
       if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
         return;
       }
+      const settings = options || {};
+      const should_change_pose = settings.skip_pose_change !== true;
       stop_intro_faces_for_user();
       if (typeof root.clear_single_sentence === "function") {
         root.clear_single_sentence();
@@ -1755,6 +1822,10 @@
       const card = show_next_card("sketch_float_joy_hit");
       if (!card) {
         return;
+      }
+      // 방울을 직접 누르면 다른 캐릭터로 바꿉니다. (중앙 환영은 띄우지 않습니다.)
+      if (should_change_pose && typeof root.change_sketch_float_pose_random === "function") {
+        root.change_sketch_float_pose_random();
       }
       const lead_text = card.lead_text || "";
       open_sketch_quote_with_text(lead_text);
@@ -1790,13 +1861,9 @@
         show_error(root.MESSAGES.draw_failed, "sketch_float_tarot_hit");
         return;
       }
-      // 뒷면 → 뽑힌 카드의 타로 캐릭터(앞면)로 뒤집습니다.
+      // 뒷면 → 뽑힌 카드의 타로 캐릭터(앞면)로 뒤집습니다. (중앙 환영은 띄우지 않습니다.)
       if (typeof root.set_float_tarot_card_face === "function") {
         root.set_float_tarot_card_face(tarot_card);
-      }
-      // 화면 중앙에 카드 캐릭터가 희미하게 나타났다가 천천히 사라집니다.
-      if (typeof root.play_sketch_tarot_vision === "function") {
-        root.play_sketch_tarot_vision(tarot_card);
       }
       // 타로 태그와 같은 '오늘의 질문'을 상단 문장으로 보여 줍니다.
       open_sketch_quote_with_text(tarot_card.question, { is_tarot_question: true });
@@ -2274,6 +2341,9 @@
         if (typeof root.clear_sketch_tarot_vision === "function") {
           root.clear_sketch_tarot_vision();
         }
+        if (typeof root.clear_sketch_aurora_vision === "function") {
+          root.clear_sketch_aurora_vision();
+        }
         if (typeof root.stash_sketch_quote_bubbles_for_leave === "function") {
           root.stash_sketch_quote_bubbles_for_leave();
         }
@@ -2416,6 +2486,7 @@
   // 스케치 캐릭터 비눗방울 → 새 문장 / 하단 문장 방울 → 상단 복원
   root.on_sketch_bubble_tap = on_sketch_bubble_tap;
   root.on_sketch_tarot_bubble_tap = on_sketch_tarot_bubble_tap;
+  root.on_sketch_face_bubble_tap = on_sketch_face_bubble_tap;
   root.on_sketch_quote_bubble_open = on_sketch_quote_bubble_open;
 
   if (document.readyState === "loading") {

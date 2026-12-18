@@ -1017,9 +1017,9 @@
   pointer-events: none;
   /* 감정별 광채(--rim_glow_*). JS가 기분에 맞게 바꿉니다. */
   filter:
-    drop-shadow(0 0 0.6px var(--rim_glow_near, rgba(255, 236, 190, 0.55)))
-    drop-shadow(0 0 2.2px var(--rim_glow_mid, rgba(245, 194, 107, 0.28)))
-    drop-shadow(0 0 5px var(--rim_glow_far, rgba(212, 160, 70, 0.12)));
+    drop-shadow(0 0 0.5px var(--rim_glow_near, rgba(255, 236, 190, 0.45)))
+    drop-shadow(0 0 2px var(--rim_glow_mid, rgba(245, 194, 107, 0.22)))
+    drop-shadow(0 0 4.5px var(--rim_glow_far, rgba(212, 160, 70, 0.12)));
   /* 감정 바꿀 때 테두리 광채도 빨리 따라가게 합니다. */
   transition: filter 0.18s ease;
 }
@@ -1039,7 +1039,7 @@
 .sketch_float_joy_rim .rim_mood_wipe {
   fill: none;
   stroke: transparent;
-  stroke-width: 0.345;
+  stroke-width: 0.34;
   stroke-linecap: round;
   opacity: 0;
   pointer-events: none;
@@ -1052,37 +1052,52 @@
 /* 색칠하는 동안, 움직이는 가는 구간도 새 감정 색으로 보입니다. */
 .sketch_float_joy_rim.is_mood_wiping .rim_travel,
 .sketch_float_joy_rim.is_mood_wiping .rim_taper {
-  stroke: var(--rim_wipe_stroke, var(--rim_stroke, rgba(255, 236, 180, 0.9)));
+  stroke: var(--rim_wipe_stroke, var(--rim_travel_stroke, rgba(255, 248, 230, 1)));
 }
 
 .sketch_float_joy_rim .rim_base {
-  /* 기본 두께는 직전 대비 50%입니다. */
-  stroke-width: 0.645;
+  /* 기본 테두리: 더 얇고 더 흐리게 → 도는 구간이 더 돋보입니다. */
+  stroke-width: 0.26;
+  stroke-opacity: 0.34;
 }
 
-/* 중간 두께 4단계: 두꺼운 선 → 가는 선으로 부드럽게 잇습니다. */
+/* 중간 두께 4단계: 기본 선 → 밝은 구간으로 부드럽게 잇습니다. */
 .sketch_float_joy_rim .rim_taper_out_a,
 .sketch_float_joy_rim .rim_taper_in_a {
-  stroke-width: 0.585;
+  stroke-width: 0.3;
+  stroke-opacity: 0.7;
+  stroke: var(--rim_travel_stroke, var(--rim_stroke, rgba(255, 248, 220, 1)));
 }
 
 .sketch_float_joy_rim .rim_taper_out_b,
 .sketch_float_joy_rim .rim_taper_in_b {
-  stroke-width: 0.525;
+  stroke-width: 0.32;
+  stroke-opacity: 0.85;
+  stroke: var(--rim_travel_stroke, var(--rim_stroke, rgba(255, 248, 220, 1)));
 }
 
 .sketch_float_joy_rim .rim_taper_out_c,
 .sketch_float_joy_rim .rim_taper_in_c {
-  stroke-width: 0.465;
+  stroke-width: 0.34;
+  stroke-opacity: 0.95;
+  stroke: var(--rim_travel_stroke, var(--rim_stroke, rgba(255, 248, 220, 1)));
 }
 
 .sketch_float_joy_rim .rim_taper_out_d,
 .sketch_float_joy_rim .rim_taper_in_d {
-  stroke-width: 0.405;
+  stroke-width: 0.35;
+  stroke-opacity: 1;
+  stroke: var(--rim_travel_stroke, var(--rim_stroke, rgba(255, 248, 220, 1)));
 }
 
+/* 움직이는 가는 구간: 더 밝고 또렷하게 강조합니다. */
 .sketch_float_joy_rim .rim_travel {
-  stroke-width: 0.345;
+  stroke-width: 0.36;
+  stroke-opacity: 1;
+  stroke: var(--rim_travel_stroke, rgba(255, 252, 235, 1));
+  filter:
+    drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 0 3px var(--rim_glow_near, rgba(255, 236, 190, 0.75)));
 }
 
 /* 방울 표면의 하얀 빛 조각입니다. 나타났다 사라질 때 천천히 페이드됩니다. */
@@ -1204,9 +1219,10 @@
   left: 28%;
   z-index: 19;
   --rim_stroke: rgba(214, 188, 255, 0.92);
-  --rim_glow_near: rgba(230, 210, 255, 0.55);
-  --rim_glow_mid: rgba(167, 139, 250, 0.34);
-  --rim_glow_far: rgba(139, 92, 246, 0.16);
+  --rim_travel_stroke: rgba(248, 240, 255, 1);
+  --rim_glow_near: rgba(240, 225, 255, 0.85);
+  --rim_glow_mid: rgba(186, 160, 255, 0.5);
+  --rim_glow_far: rgba(167, 139, 250, 0.28);
 }
 
 :root[data-design="sketch"] .sketch_float_tarot_wrap {
@@ -1218,15 +1234,99 @@
   display: block;
 }
 
+/* 얼굴찾기(렌즈) 비눗방울: 하늘색 톤 + 카메라 렌즈 아이콘 */
+.sketch_float_face_wrap {
+  top: 36%;
+  left: 72%;
+  z-index: 18;
+  --rim_stroke: rgba(186, 230, 253, 0.92);
+  --rim_travel_stroke: rgba(235, 250, 255, 1);
+  --rim_glow_near: rgba(210, 240, 255, 0.85);
+  --rim_glow_mid: rgba(125, 211, 252, 0.46);
+  --rim_glow_far: rgba(56, 189, 248, 0.24);
+}
+
+:root[data-design="sketch"] .sketch_float_face_wrap {
+  display: block;
+  pointer-events: auto;
+}
+
+:root[data-design="sketch"] .sketch_float_face_hit {
+  display: block;
+}
+
+.sketch_float_face_faces {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(120, 170, 220, 0.35) 0%,
+    rgba(40, 70, 120, 0.55) 70%,
+    rgba(20, 40, 70, 0.7) 100%
+  );
+}
+
+.sketch_float_face_faces::before,
+.sketch_float_face_faces::after {
+  /* 캐릭터용 유리 하이라이트 대신, 렌즈만 보이게 끕니다. */
+  content: none;
+}
+
+.sketch_float_face_lens {
+  position: absolute;
+  inset: 16%;
+  z-index: 2;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.62);
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.12) 22%,
+      transparent 46%
+    ),
+    radial-gradient(
+      circle at 50% 58%,
+      rgba(160, 210, 255, 0.22) 0%,
+      rgba(30, 55, 100, 0.45) 72%,
+      rgba(12, 28, 55, 0.65) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(180, 220, 255, 0.25),
+    0 0 10px rgba(140, 200, 255, 0.2);
+  pointer-events: none;
+}
+
+/* 렌즈 십자 가이드 (가로·세로) */
+.sketch_float_face_lens::before,
+.sketch_float_face_lens::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sketch_float_face_lens::before {
+  width: 44%;
+  height: 1px;
+}
+
+.sketch_float_face_lens::after {
+  width: 1px;
+  height: 44%;
+}
+
 /*
- * 타로 방울 터치 시 화면 중앙에 카드 캐릭터가 희미하게 떠올랐다가 사라집니다.
+ * 중앙 환영(타로 카드 / 오로라 캐릭터): 희미하게 떠올랐다가 사라집니다.
  * 터치·문장보다 아래 층에 두어 가리지 않습니다.
  */
-.sketch_tarot_vision {
+.sketch_center_vision {
   position: absolute;
   left: 50%;
   top: 46%;
-  z-index: 28;
+  /* 떠다니는·날아가는 물방울(최대 62)보다 위에 둡니다. */
+  z-index: 70;
   display: none;
   align-items: center;
   justify-content: center;
@@ -1236,47 +1336,83 @@
   padding: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  /* 부모는 항상 보이게 두고, 투명도는 이미지 애니만 담당합니다. */
   opacity: 1;
 }
 
-.sketch_tarot_vision.is_playing {
+.sketch_center_vision.is_playing {
   display: flex;
 }
 
-.sketch_tarot_vision_image {
+.sketch_center_vision_image {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 3 / 4;
   object-fit: cover;
-  object-position: center 22%;
-  border-radius: 12px;
-  box-shadow:
-    0 0 36px rgba(186, 160, 255, 0.28),
-    0 12px 40px rgba(0, 0, 0, 0.4);
   opacity: 0;
   filter: blur(14px) brightness(1.05);
   transform: scale(0.94);
 }
 
-/* 천천히 선명해졌다가, 잠시 머물고, 다시 희미해집니다. */
-.sketch_tarot_vision.is_playing .sketch_tarot_vision_image {
-  animation: sketchTarotVisionSoft 6.8s ease-in-out forwards;
+.sketch_tarot_vision {
+  /* 이전(48vw / 260px)의 50% 크기 */
+  width: min(24vw, 130px);
 }
 
-@keyframes sketchTarotVisionSoft {
+.sketch_tarot_vision_image {
+  aspect-ratio: 3 / 4;
+  object-position: center 22%;
+  border-radius: 8px;
+  box-shadow:
+    0 0 22px rgba(186, 160, 255, 0.26),
+    0 8px 22px rgba(0, 0, 0, 0.38);
+}
+
+/*
+ * 오로라 캐릭터 환영: 원본 그림(캐릭터+별하늘)을 잘라내지 않고 그대로 보여 줍니다.
+ * 원형 마스크·가로 스트립 자르기는 쓰지 않습니다.
+ */
+.sketch_aurora_vision {
+  /* 이전(86vw / 520px)의 70% 크기 */
+  width: min(60.2vw, 364px);
+}
+
+.sketch_aurora_vision_image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 349;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  box-shadow:
+    0 0 40px rgba(120, 160, 220, 0.22),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * 천천히 선명해졌다가 잠시 머물고, 사라질 때만 이전보다 2배 빠르게 희미해집니다.
+ * (등장·유지 시간은 그대로, 페이드아웃만 절반 길이)
+ */
+.sketch_center_vision.is_playing .sketch_center_vision_image {
+  animation: sketchCenterVisionSoft 5.3s ease-in-out forwards;
+}
+
+@keyframes sketchCenterVisionSoft {
   0% {
     opacity: 0;
     filter: blur(14px) brightness(1.08);
     transform: scale(0.94);
   }
-  28% {
+  36% {
     opacity: 0.72;
     filter: blur(1px) brightness(1.02);
     transform: scale(1);
   }
-  55% {
+  71% {
     opacity: 0.66;
     filter: blur(0.5px) brightness(1);
     transform: scale(1.01);
@@ -1289,18 +1425,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sketch_tarot_vision.is_playing .sketch_tarot_vision_image {
-    animation: sketchTarotVisionSoftReduced 2.4s ease-in-out forwards;
+  .sketch_center_vision.is_playing .sketch_center_vision_image {
+    animation: sketchCenterVisionSoftReduced 2.04s ease-in-out forwards;
   }
 
-  @keyframes sketchTarotVisionSoftReduced {
+  @keyframes sketchCenterVisionSoftReduced {
     0% {
       opacity: 0;
       filter: none;
       transform: scale(1);
     }
-    20%,
-    70% {
+    24%,
+    82% {
       opacity: 0.7;
       filter: none;
       transform: scale(1);
@@ -1390,7 +1526,8 @@
 
   .sketch_float_joy_rim .rim_base {
     stroke-dasharray: none;
-    stroke-width: 0.645;
+    stroke-width: 0.26;
+    stroke-opacity: 0.45;
   }
 
   .sketch_float_joy_rim .rim_travel,

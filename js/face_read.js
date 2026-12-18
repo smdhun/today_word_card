@@ -49,6 +49,8 @@
   };
 
   let landmarker = null;
+  let landmarker_loading = null;
+  let raw_preview_frame = 0;
   let camera_stream = null;
   let is_sheet_open = false;
   let watch_timer = 0;
@@ -634,6 +636,19 @@
     if (landmarker) {
       return landmarker;
     }
+    // 창을 빠르게 닫았다 열어도 모델을 두 번 받지 않도록 진행 중인 준비를 같이 씁니다.
+    if (!landmarker_loading) {
+      landmarker_loading = load_landmarker().finally(function clear_loading() {
+        landmarker_loading = null;
+      });
+    }
+    return landmarker_loading;
+  }
+
+  /**
+   * 얼굴 읽기 모델 파일을 실제로 내려받아 준비합니다.
+   */
+  async function load_landmarker() {
     const vision = await import(VISION_URL);
     keep_connectors(vision);
     const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
@@ -701,7 +716,9 @@
    * 촬영 창을 열고 모델과 카메라를 준비합니다.
    */
   async function open_sheet() {
-    if (document.documentElement.dataset.design !== "aurora") {
+    // 오로라 버튼·스케치 렌즈 방울에서 같은 촬영 창을 엽니다.
+    const design = document.documentElement.dataset.design;
+    if (design !== "aurora" && design !== "sketch") {
       return;
     }
     const sheet = require_element("camera_sheet");
@@ -717,11 +734,16 @@
     set_trace_ready(false);
     show_camera_message(message_element, root.t("face_preparing"));
     try {
-      await ensure_landmarker();
+      // 모델은 받는 데 오래 걸리므로 카메라와 동시에 준비하고, 영상은 먼저 보여 줍니다.
+      const landmarker_ready = ensure_landmarker();
+      landmarker_ready.catch(function ignore_until_await() {});
+      await start_camera(video);
       if (!is_sheet_open) {
+        stop_camera();
         return;
       }
-      await start_camera(video);
+      start_raw_preview(video);
+      await landmarker_ready;
       if (!is_sheet_open) {
         stop_camera();
         return;
@@ -1123,7 +1145,13 @@
    */
   function present_view(source, landmarks) {
     const preview = document.getElementById("camera_preview");
-    if (!preview || !source || !source.width || !source.height) {
+    if (!preview || !source) {
+      return;
+    }
+    // 캔버스는 width, 영상 태그는 videoWidth에 실제 크기가 있습니다.
+    const source_width = source.videoWidth || source.width;
+    const source_height = source.videoHeight || source.height;
+    if (!source_width || !source_height) {
       return;
     }
     const width = preview.clientWidth;
@@ -1247,9 +1275,42 @@
   }
 
   /**
+   * 얼굴 모델을 받는 동안 카메라 영상만 미리보기에 계속 그립니다.
+   */
+  function start_raw_preview(video) {
+    stop_raw_preview();
+    const paint = function paint_raw_frame() {
+      if (!is_sheet_open) {
+        raw_preview_frame = 0;
+        return;
+      }
+      try {
+        present_view(video, null);
+      } catch (error) {
+        console.error("카메라 미리보기를 그리지 못했습니다. 창을 닫고 다시 열어 주세요.", error);
+        raw_preview_frame = 0;
+        return;
+      }
+      raw_preview_frame = window.requestAnimationFrame(paint);
+    };
+    raw_preview_frame = window.requestAnimationFrame(paint);
+  }
+
+  /**
+   * 모델 준비 전 미리보기 그리기를 멈춥니다.
+   */
+  function stop_raw_preview() {
+    if (raw_preview_frame) {
+      window.cancelAnimationFrame(raw_preview_frame);
+      raw_preview_frame = 0;
+    }
+  }
+
+  /**
    * 미리보기 확인을 멈춥니다.
    */
   function stop_watch() {
+    stop_raw_preview();
     is_watching = false;
     has_frame_turn = false;
     frame_turn = 0;
@@ -1264,7 +1325,11 @@
    * 타원 안에 얼굴이 들어오면 테두리를 녹색으로 바꿉니다.
    */
   function start_watch(video) {
-    stop_watch();
+    // 미리보기를 지우지 않고 이어받아, 모델 준비 직후 화면이 깜빡이지 않게 합니다.
+    window.clearTimeout(watch_timer);
+    is_watching = false;
+    has_frame_turn = false;
+    frame_turn = 0;
     const tick = async function tick() {
       if (!is_sheet_open) {
         return;
@@ -1274,6 +1339,7 @@
         try {
           await wait_frame(video);
           if (is_sheet_open && !is_reading) {
+            stop_raw_preview();
             const found = look_at_video(video, true);
             if (is_sheet_open && !is_reading) {
               set_frame_ready(Boolean(found && found.is_in_frame));
@@ -1403,7 +1469,8 @@
             return;
           }
           is_waiting_music = false;
-          if (document.documentElement.dataset.design === "aurora") {
+          const design = document.documentElement.dataset.design;
+          if (design === "aurora" || design === "sketch") {
             open_sheet();
           }
         });
@@ -1428,6 +1495,22 @@
       console.error("얼굴 촬영을 준비하지 못했습니다. 감정을 직접 고른 뒤 뽑아 주세요.", error);
     }
   }
+
+  /**
+   * 스케치 렌즈 방울 등 외부에서 같은 촬영 창을 열 때 씁니다.
+   */
+  root.open_face_camera_sheet = function open_face_camera_sheet() {
+    try {
+      const offer = document.getElementById("music_offer");
+      if (offer && !offer.hidden) {
+        is_waiting_music = true;
+        return;
+      }
+      open_sheet();
+    } catch (error) {
+      console.error("얼굴 촬영 창을 열지 못했습니다. 감정을 직접 고른 뒤 뽑아 주세요.", error);
+    }
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start_face_read);
