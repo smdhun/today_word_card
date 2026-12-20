@@ -1297,9 +1297,9 @@ html.is_music_list_open .top_bar {
   padding: 8px 0 48px;
 }
 
-/* 밀어서 화면을 바꿀 때 본문이 옆으로 이동해도 가로 스크롤이 생기지 않습니다. */
+/* 밀어서 화면을 바꿀 때 본문이 위아래로 이동해도 스크롤이 생기지 않습니다. */
 html.is_design_sliding {
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 .stage.is_design_sliding,

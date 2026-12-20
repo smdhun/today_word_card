@@ -1,6 +1,6 @@
 /**
  * 스케치, 오로라, 타로, 인간관계 화면을 바꾸고, 고른 화면을 브라우저에 기억합니다.
- * 휴대폰에서는 손가락을 가로로 밀면 스케치, 오로라, 타로 순으로 바뀝니다.
+ * 휴대폰에서는 손가락을 세로로 밀면 스케치, 오로라, 타로 순으로 바뀝니다.
  * 타로(마지막 화면)에서 같은 방향(뮤직 버튼 쪽)으로 밀면 노래 목록이 열립니다.
  * 화면이 그려지기 전에 스케치로 정해야 다른 화면이 깜빡이지 않으므로 head에서 불러옵니다.
  */
@@ -155,7 +155,7 @@
     }
   }
 
-  const SWIPE_MIN_X = 70;
+  const SWIPE_MIN_Y = 70;
   const SWIPE_MAX_MS = 400;
   const SLIDE_FOLLOW_MAX = 140;
   let swipe_start_x = 0;
@@ -241,7 +241,7 @@
   }
 
   /**
-   * 손가락 방향의 옆 화면입니다. 왼쪽(-1)은 다음, 오른쪽(1)은 이전입니다.
+   * 손가락 방향의 다음 화면입니다. 위(-1)는 다음, 아래(1)는 이전입니다.
    * 순서는 스케치, 오로라, 타로입니다. 끝에서는 빈 문자열입니다.
    */
   function design_beside(direction) {
@@ -267,22 +267,29 @@
   }
 
   /**
-   * 타로(마지막 화면)에서 뮤직 버튼 쪽으로 미는 손인지 확인합니다.
-   * 버튼은 타로 오른쪽에 있고, 다음 화면으로 가는 손과 같이 왼쪽으로 움직입니다.
+   * 타로(마지막 화면)에서 다음 화면 쪽으로 미는 손인지 확인합니다.
+   * 다음 화면으로 가는 손과 같이 위로 움직입니다.
    * 목록이 이미 열려 있으면 같은 손이 목록을 접습니다.
    */
-  function is_sketch_music_swipe(delta_x) {
-    return document.documentElement.dataset.design === root.DESIGN_TAROT && delta_x < 0;
+  function is_sketch_music_swipe(delta_y) {
+    return document.documentElement.dataset.design === root.DESIGN_TAROT && delta_y < 0;
   }
 
   /**
-   * 손가락이 충분히 움직였을 때만 옆 화면 이름을 돌려줍니다.
+   * 손가락이 충분히 움직였을 때만 다음 화면 이름을 돌려줍니다.
    */
-  function design_for_swipe(delta_x) {
-    if (Math.abs(delta_x) < SWIPE_MIN_X) {
+  function design_for_swipe(delta_y) {
+    if (Math.abs(delta_y) < SWIPE_MIN_Y) {
       return "";
     }
-    return design_beside(delta_x < 0 ? -1 : 1);
+    return design_beside(delta_y < 0 ? -1 : 1);
+  }
+
+  /**
+   * 본문과 따라오는 화면을 위아래로 옮기는 값입니다.
+   */
+  function slide_transform(shift_y) {
+    return "translate3d(0, " + Math.round(shift_y) + "px, 0)";
   }
 
   /**
@@ -308,31 +315,32 @@
    * 손가락이 연 자리만큼 화면을 옮깁니다.
    * 넘어갈 수 있으면 손가락과 같게 움직이고, 없으면 조금만 밀립니다.
    */
-  function follow_shift(delta_x) {
-    const can_leave = Boolean(design_beside(delta_x < 0 ? -1 : 1));
+  function follow_shift(delta_y) {
+    const can_leave = Boolean(design_beside(delta_y < 0 ? -1 : 1));
     if (!can_leave) {
-      const rubbed = delta_x * 0.16;
+      const rubbed = delta_y * 0.16;
       return Math.max(-24, Math.min(24, rubbed));
     }
     const travel = preview_travel || SLIDE_FOLLOW_MAX;
-    if (delta_x < 0) {
-      return Math.max(delta_x, -travel);
+    if (delta_y < 0) {
+      return Math.max(delta_y, -travel);
     }
-    return Math.min(delta_x, travel);
+    return Math.min(delta_y, travel);
   }
 
   /**
-   * 본문을 가로로 옮깁니다. is_animated가 참이면 부드럽게 이동합니다.
+   * 본문을 세로로 옮깁니다. is_animated가 참이면 부드럽게 이동합니다.
+   * 위쪽 막대는 본문 밖에 있어 같이 움직이지 않습니다.
    */
-  function move_stage(shift_x, is_animated) {
+  function move_stage(shift_y, is_animated) {
     const stage = stage_element();
     if (!stage) {
       return null;
     }
     document.documentElement.classList.add("is_design_sliding");
     stage.classList.toggle("is_design_sliding", Boolean(is_animated));
-    stage.style.transform = "translate3d(" + Math.round(shift_x) + "px, 0, 0)";
-    move_aurora_sky(shift_x, is_animated);
+    stage.style.transform = slide_transform(shift_y);
+    move_aurora_sky(shift_y, is_animated);
     return stage;
   }
 
@@ -385,7 +393,7 @@
       if (is_animated) {
         void sky.offsetWidth;
       }
-      sky.style.transform = "translate3d(" + Math.round(aurora_sky_shift(sky, stage_shift)) + "px, 0, 0)";
+      sky.style.transform = slide_transform(aurora_sky_shift(sky, stage_shift));
     } catch (error) {
       console.error("오로라 바탕을 함께 옮기지 못했습니다. 화면 버튼으로 바꿀 수 있습니다.", error);
     }
@@ -444,10 +452,10 @@
       slide_preview.classList.add("is_design_sliding");
     }
     void stage.offsetWidth;
-    stage.style.transform = "translate3d(0, 0, 0)";
+    stage.style.transform = slide_transform(0);
     move_aurora_sky(0, true);
     if (slide_preview && preview_direction) {
-      slide_preview.style.transform = "translate3d(" + (-preview_direction * preview_travel) + "px, 0, 0)";
+      slide_preview.style.transform = slide_transform(-preview_direction * preview_travel);
     }
     window.setTimeout(function clear_spring() {
       if (token !== slide_token) {
@@ -459,10 +467,10 @@
   }
 
   /**
-   * 본문에 걸려 있는 가로 이동 거리를 읽습니다.
+   * 본문에 걸려 있는 세로 이동 거리를 읽습니다.
    */
   function read_stage_shift(stage) {
-    const matched = /translate3d\((-?\d+(?:\.\d+)?)px/.exec(stage.style.transform || "");
+    const matched = /translate3d\(\s*0(?:px)?\s*,\s*(-?\d+(?:\.\d+)?)px/.exec(stage.style.transform || "");
     return matched ? Number(matched[1]) : 0;
   }
 
@@ -500,17 +508,9 @@
   }
 
   /**
-   * 옆 화면을 화면 너비로 붙입니다.
-   * 스케치 사진과, 오로라에서 타로로 가는 밤하늘은 화면 끝까지 칠해져 있습니다.
-   * 본문만 밀면 가장자리가 먼저 비어 번쩍이므로, 들어오는 화면도 같은 너비로 맞춥니다.
+   * 위 버튼을 뺀 화면 칸입니다. 위아래로 넘길 때 다음 화면이 이 칸을 채웁니다.
    */
-  function full_page_bleed(next_design) {
-    const current_design = document.documentElement.dataset.design;
-    const is_full_page = next_design === root.DESIGN_SKETCH
-      || (current_design === root.DESIGN_AURORA && next_design === root.DESIGN_TAROT);
-    if (!is_full_page) {
-      return null;
-    }
+  function full_page_bleed() {
     return sketch_bleed_rect();
   }
 
@@ -575,31 +575,31 @@
     if (next_design === root.DESIGN_SKETCH && root.prepare_sketch_arrival) {
       root.prepare_sketch_arrival();
     }
-    const from_x = read_stage_shift(stage);
-    const rect = stage.getBoundingClientRect();
-    const bleed = full_page_bleed(next_design);
-    preview_travel = (bleed && bleed.width) || Math.round(rect.width) || 320;
+    const from_y = read_stage_shift(stage);
+    const bleed = full_page_bleed();
+    const rect = bleed || stage.getBoundingClientRect();
+    preview_travel = Math.round(rect.height) || 480;
     preview_direction = direction;
-    slide_preview = build_slide_ghost(stage, next_design, from_x, bleed);
+    slide_preview = build_slide_ghost(stage, next_design, from_y, bleed);
     if (!slide_preview) {
       preview_direction = 0;
       preview_travel = 0;
       return;
     }
-    slide_preview.style.transform = "translate3d(" + (from_x - direction * preview_travel) + "px, 0, 0)";
+    slide_preview.style.transform = slide_transform(from_y - direction * preview_travel);
   }
 
   /**
-   * 지금 화면과 옆 화면을 같은 거리로 옮깁니다.
+   * 지금 화면과 다음 화면을 같은 거리로 옮깁니다.
    */
-  function place_pair(shift_x, is_animated) {
-    const stage = move_stage(shift_x, is_animated);
+  function place_pair(shift_y, is_animated) {
+    const stage = move_stage(shift_y, is_animated);
     if (!slide_preview || !preview_direction) {
       return stage;
     }
     slide_preview.classList.toggle("is_design_sliding", Boolean(is_animated));
-    const preview_x = shift_x - preview_direction * preview_travel;
-    slide_preview.style.transform = "translate3d(" + Math.round(preview_x) + "px, 0, 0)";
+    const preview_y = shift_y - preview_direction * preview_travel;
+    slide_preview.style.transform = slide_transform(preview_y);
     return stage;
   }
 
@@ -617,9 +617,9 @@
   }
 
   /**
-   * 고른 디자인의 화면을 다른 문서에 붙여, 옆에서 함께 밀리게 합니다.
+   * 고른 디자인의 화면을 다른 문서에 붙여, 위아래에서 함께 밀리게 합니다.
    */
-  function build_slide_ghost(stage, design_name, from_x, bleed_rect) {
+  function build_slide_ghost(stage, design_name, from_y, bleed_rect) {
     try {
       const is_sketch = design_name === root.DESIGN_SKETCH;
       const rect = bleed_rect
@@ -630,12 +630,12 @@
       frame.setAttribute("aria-hidden", "true");
       frame.tabIndex = -1;
       frame.style.visibility = "hidden";
-      frame.style.top = rect.top + "px";
-      frame.style.left = (rect.left - from_x) + "px";
+      frame.style.top = (rect.top - from_y) + "px";
+      frame.style.left = rect.left + "px";
       frame.style.width = rect.width + "px";
       frame.style.height = rect.height + "px";
       frame.style.background = ghost_background(design_name);
-      frame.style.transform = "translate3d(" + from_x + "px, 0, 0)";
+      frame.style.transform = slide_transform(from_y);
       document.body.appendChild(frame);
       const font_links = [];
       document.querySelectorAll("link[rel='stylesheet']").forEach(function copy_font(link) {
@@ -659,7 +659,7 @@
         "<!DOCTYPE html><html data-design=\"" + design_name + "\"><head>" +
         font_links.join("") +
         "<style>" + css_parts.join("\n") +
-        "html,body{margin:0;overflow:hidden;background:" + ghost_background(design_name) + ";}" +
+        "html,body{margin:0;height:100%;overflow:hidden;background:" + ghost_background(design_name) + ";}" +
         ".stage{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;}" +
         sketch_lock +
         "</style></head><body>" + stage.outerHTML + "</body></html>"
@@ -691,26 +691,26 @@
   /**
    * 옛 화면과 새 화면을 나란히 두고 같은 속도로 밀어서 이어 줍니다.
    */
-  function play_joined_slide(next_design, delta_x, duration_scale) {
+  function play_joined_slide(next_design, delta_y, duration_scale) {
     const stage = stage_element();
     const token = ++slide_token;
     is_slide_playing = true;
     const join_ms = duration_scale === 2 ? 1200 : 600;
-    const from_x = read_stage_shift(stage);
-    const direction = delta_x < 0 ? -1 : 1;
+    const from_y = read_stage_shift(stage);
+    const direction = delta_y < 0 ? -1 : 1;
     const current_design = document.documentElement.dataset.design || "";
     const is_aurora_to_tarot = current_design === root.DESIGN_AURORA && next_design === root.DESIGN_TAROT;
-    const bleed = next_design === root.DESIGN_SKETCH || is_aurora_to_tarot ? sketch_bleed_rect() : null;
-    const width = (bleed && bleed.width) || Math.round(stage.getBoundingClientRect().width) || 320;
-    const travel = is_aurora_to_tarot ? width : width + 24;
-    const ghost = build_slide_ghost(stage, current_design, from_x, is_aurora_to_tarot ? bleed : null);
-    const stage_start = from_x - direction * travel;
+    const bleed = sketch_bleed_rect();
+    const height = (bleed && bleed.height) || Math.round(stage.getBoundingClientRect().height) || 480;
+    const travel = is_aurora_to_tarot ? height : height + 24;
+    const ghost = build_slide_ghost(stage, current_design, from_y, bleed);
+    const stage_start = from_y - direction * travel;
     if (current_design === root.DESIGN_AURORA && next_design === root.DESIGN_TAROT) {
-      move_aurora_sky(from_x, false, 0, true);
+      move_aurora_sky(from_y, false, 0, true);
     }
     document.documentElement.classList.add("is_design_sliding");
     stage.classList.remove("is_design_sliding");
-    stage.style.transform = "translate3d(" + stage_start + "px, 0, 0)";
+    stage.style.transform = slide_transform(stage_start);
     commit_design(next_design);
     window.requestAnimationFrame(function start_join() {
       if (token !== slide_token) {
@@ -723,12 +723,12 @@
       if (ghost) {
         ghost.classList.add("is_design_sliding");
         ghost.style.transitionDuration = join_ms + "ms";
-        ghost.style.transform = "translate3d(" + (from_x - stage_start) + "px, 0, 0)";
+        ghost.style.transform = slide_transform(from_y - stage_start);
       }
-      move_aurora_sky(from_x - stage_start, true, join_ms, true);
+      move_aurora_sky(from_y - stage_start, true, join_ms, true);
       stage.classList.add("is_design_sliding");
       stage.style.transitionDuration = join_ms + "ms";
-      stage.style.transform = "translate3d(0, 0, 0)";
+      stage.style.transform = slide_transform(0);
       window.setTimeout(function clear_join() {
         if (token !== slide_token) {
           return;
@@ -746,7 +746,7 @@
   /**
    * 손가락을 뗀 자리에서 옆 화면이 가운데로 들어올 때까지 이어 밀립니다.
    */
-  function play_design_slide(next_design, delta_x, duration_scale) {
+  function play_design_slide(next_design, delta_y, duration_scale) {
     has_left_opening_tarot = true;
     const stage = stage_element();
     const pace = duration_scale === 2 ? 2 : 1;
@@ -757,16 +757,16 @@
       return;
     }
     if (!slide_preview) {
-      play_joined_slide(next_design, delta_x, pace);
+      play_joined_slide(next_design, delta_y, pace);
       return;
     }
     const token = ++slide_token;
     is_slide_playing = true;
-    const direction = delta_x < 0 ? -1 : 1;
-    const travel = preview_travel || Math.round(stage.getBoundingClientRect().width) || 320;
-    const from_x = read_stage_shift(stage);
+    const direction = delta_y < 0 ? -1 : 1;
+    const travel = preview_travel || Math.round(stage.getBoundingClientRect().height) || 480;
+    const from_y = read_stage_shift(stage);
     const end_shift = direction * travel;
-    const distance = Math.abs(end_shift - from_x);
+    const distance = Math.abs(end_shift - from_y);
     const duration_ms = Math.max(180, Math.min(540, Math.round(distance / travel * 540))) * pace;
     if (distance < 2) {
       stage.classList.remove("is_design_sliding");
@@ -778,8 +778,8 @@
     stage.classList.add("is_design_sliding");
     slide_preview.classList.add("is_design_sliding");
     void stage.offsetWidth;
-    stage.style.transform = "translate3d(" + end_shift + "px, 0, 0)";
-    slide_preview.style.transform = "translate3d(" + (end_shift - direction * travel) + "px, 0, 0)";
+    stage.style.transform = slide_transform(end_shift);
+    slide_preview.style.transform = slide_transform(end_shift - direction * travel);
     move_aurora_sky(end_shift, true, duration_ms);
     window.setTimeout(function finish_settle() {
       if (token !== slide_token) {
@@ -851,8 +851,8 @@
   }
 
   /**
-   * 가로로 밀면 본문이 손가락과 같이 움직이고, 밀려 난 자리에 다음 화면이 보입니다.
-   * 세로가 더 크면 글을 읽는 스크롤이므로 그대로 둡니다.
+   * 세로로 밀면 본문이 손가락과 같이 움직이고, 밀려 난 자리에 다음 화면이 보입니다.
+   * 가로가 더 크면 화면 넘기기가 아니므로 그대로 둡니다.
    */
   function on_swipe_move(event) {
     try {
@@ -862,7 +862,7 @@
       const touch = event.touches[0];
       const delta_x = touch.clientX - swipe_start_x;
       const delta_y = touch.clientY - swipe_start_y;
-      if (Math.abs(delta_x) <= 12 || Math.abs(delta_x) <= Math.abs(delta_y)) {
+      if (Math.abs(delta_y) <= 12 || Math.abs(delta_y) <= Math.abs(delta_x)) {
         return;
       }
       event.preventDefault();
@@ -871,14 +871,14 @@
         has_paused_weave = true;
         document.dispatchEvent(new CustomEvent("today_word_pause_tarot_weave"));
       }
-      if (is_sketch_music_swipe(delta_x)) {
+      if (is_sketch_music_swipe(delta_y)) {
         return;
       }
-      const direction = delta_x < 0 ? -1 : 1;
+      const direction = delta_y < 0 ? -1 : 1;
       if (design_beside(direction)) {
         ensure_preview(direction);
       }
-      place_pair(follow_shift(delta_x), false);
+      place_pair(follow_shift(delta_y), false);
     } catch (error) {
       console.error("화면 밀기를 따라가지 못했습니다.", error);
     }
@@ -902,20 +902,20 @@
       const delta_y = touch.clientY - swipe_start_y;
       const elapsed_ms = Date.now() - swipe_start_at;
       const stage = stage_element();
-      const shift_x = stage ? read_stage_shift(stage) : 0;
+      const shift_y = stage ? read_stage_shift(stage) : 0;
       const travel = preview_travel || SLIDE_FOLLOW_MAX;
-      const is_horizontal = Math.abs(delta_x) > Math.abs(delta_y);
-      if (is_horizontal && is_sketch_music_swipe(delta_x) && Math.abs(delta_x) >= SWIPE_MIN_X) {
+      const is_vertical = Math.abs(delta_y) > Math.abs(delta_x);
+      if (is_vertical && is_sketch_music_swipe(delta_y) && Math.abs(delta_y) >= SWIPE_MIN_Y) {
         release_stage();
         document.dispatchEvent(new CustomEvent("today_word_open_music_list"));
         return;
       }
-      const is_flung = elapsed_ms <= SWIPE_MAX_MS && Math.abs(delta_x) >= SWIPE_MIN_X;
-      const is_pushed = Math.abs(shift_x) >= Math.max(SWIPE_MIN_X, travel * 0.33);
-      const next_design = design_for_swipe(delta_x);
-      if (!is_horizontal || !next_design || (!is_flung && !is_pushed)) {
+      const is_flung = elapsed_ms <= SWIPE_MAX_MS && Math.abs(delta_y) >= SWIPE_MIN_Y;
+      const is_pushed = Math.abs(shift_y) >= Math.max(SWIPE_MIN_Y, travel * 0.33);
+      const next_design = design_for_swipe(delta_y);
+      if (!is_vertical || !next_design || (!is_flung && !is_pushed)) {
         // 카드를 톡 누른 터치는 화면을 밀지 않습니다. 되돌리는 동작을 넣으면 카드가 번쩍입니다.
-        if (Math.abs(shift_x) < 2 && !slide_preview) {
+        if (Math.abs(shift_y) < 2 && !slide_preview) {
           is_slide_playing = false;
           release_stage();
           return;
@@ -923,7 +923,7 @@
         spring_stage_back();
         return;
       }
-      play_design_slide(next_design, delta_x);
+      play_design_slide(next_design, delta_y);
     } catch (error) {
       is_swipe_tracking = false;
       is_slide_playing = false;
