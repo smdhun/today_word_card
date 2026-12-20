@@ -162,6 +162,8 @@
   let swipe_start_y = 0;
   let swipe_start_at = 0;
   let is_swipe_tracking = false;
+  // 한 번의 밀기에서 위치 막대를 한 번만 알리기 위한 표시입니다.
+  let has_told_swipe_rail = false;
   let has_paused_weave = false;
   let is_slide_playing = false;
   let slide_token = 0;
@@ -864,6 +866,7 @@
       swipe_start_y = touch.clientY;
       swipe_start_at = Date.now();
       is_swipe_tracking = true;
+      has_told_swipe_rail = false;
       has_paused_weave = false;
       has_left_opening_tarot = true;
     } catch (error) {
@@ -888,6 +891,11 @@
         return;
       }
       event.preventDefault();
+      // 빈곳을 먼저 누르지 않고 바로 밀어도 위치 막대가 보이게 알립니다.
+      if (!has_told_swipe_rail) {
+        has_told_swipe_rail = true;
+        document.dispatchEvent(new CustomEvent("today_word_swipe_rail"));
+      }
       if (!has_paused_weave && document.documentElement.dataset.design === root.DESIGN_TAROT) {
         // 카드를 누르기만 한 터치에서는 문양을 지우지 않습니다. 지웠다 다시 그리면 카드가 번쩍입니다.
         has_paused_weave = true;

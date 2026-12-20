@@ -65,8 +65,8 @@
 }
 
 /*
- * 스케치 문장: 위쪽 버튼 줄 아래에 문장만 띄웁니다.
- * 사각형 테두리·박스 배경은 쓰지 않습니다.
+ * 스케치 문장: 위쪽 버튼 줄 아래에 띄웁니다.
+ * 상자는 음악 목록과 같이, 살짝 비치는 면과 흰 투명 테두리를 씁니다.
  */
 :root[data-design="sketch"] .layout > .result_card {
   display: none;
@@ -92,6 +92,12 @@
 
 :root[data-design="sketch"] .layout > .result_card.is_sketch_open {
   display: block;
+  padding: 16px 18px;
+  /* 음악 목록과 같은 흰 투명 테두리입니다. 모서리는 아주 조금만 둥글게 둡니다. */
+  border: 1px solid rgba(233, 226, 210, 0.55);
+  border-radius: 8px;
+  /* 음악 목록과 같이 뒤 화면이 살짝 비치게 합니다. */
+  background: rgba(14, 19, 36, 0.74);
 }
 
 /*
@@ -159,14 +165,13 @@
   background: transparent;
   box-shadow: none;
   color: #eef3fb;
-  /* 이전 16px의 2배 — 상단 문장이 멀리서도 잘 보이게 */
-  font-size: 32px;
-  line-height: 48px;
+  font-size: 25px;
+  line-height: 38px;
   text-align: center;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
-/* 상단 문장 아래 구분 표기 (좋은말=별빛 / 타로=◇) */
+/* 상단 문장 아래 표기는 쓰지 않습니다. 좋은말, 타로, 얼굴 문장 모두 같습니다. */
 .sketch_quote_flourish {
   position: relative;
   display: none;
@@ -187,8 +192,9 @@
   filter: blur(3px);
 }
 
+:root[data-design="sketch"] .result_card.is_sketch_open .sketch_quote_flourish,
 :root[data-design="sketch"] .result_card.is_sketch_open .sketch_quote_flourish:not([hidden]) {
-  display: flex;
+  display: none !important;
 }
 
 .sketch_quote_flourish.is_revealed {

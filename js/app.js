@@ -1495,6 +1495,7 @@
         return;
       }
       els.result_card.classList.remove("is_sketch_open");
+      delete els.result_card.dataset.isTarotQuestion;
       document.documentElement.style.removeProperty("--sketch_quote_top");
     } catch (error) {
       console.error("스케치 문장 카드를 숨기지 못했습니다.", error);
@@ -1600,9 +1601,8 @@
    */
   function is_sketch_open_quote_tarot() {
     try {
-      const flourish = document.getElementById("sketch_quote_flourish");
       return Boolean(
-        flourish && !flourish.hidden && flourish.dataset.isTarotQuestion === "1"
+        els.result_card && els.result_card.dataset.isTarotQuestion === "1"
       );
     } catch (error) {
       console.error("타로 질문 여부를 확인하지 못했습니다.", error);
@@ -1635,8 +1635,7 @@
   }
 
   /**
-   * 상단에 문장을 펼치고, 오로라와 같은 모션그래픽(별빛)으로 보여 줍니다.
-   * 문장 아래에는 --◆-- 형식 표기를 붙입니다.
+   * 상단에 문장을 펼칩니다. 바탕 반짝임과 아래 표기는 쓰지 않습니다.
    * options.is_tarot_question: 타로 질문이면 접을 때 초승달 방울로 보냅니다.
    */
   function open_sketch_quote_with_text(lead_text, options) {
@@ -1649,40 +1648,30 @@
       stop_sketch_quote_effects();
       place_sketch_result_card_under_title();
       els.result_card.classList.add("is_sketch_open");
+      // 접을 때 타로 질문 방울인지 구분하려고, 보이는 표기 없이 표시만 남깁니다.
+      if (is_tarot_question) {
+        els.result_card.dataset.isTarotQuestion = "1";
+      } else {
+        delete els.result_card.dataset.isTarotQuestion;
+      }
       if (typeof root.set_content_text === "function") {
         root.set_content_text(els.card_lead, text);
       } else {
         els.card_lead.textContent = text;
       }
-      // 좋은말·타로 질문 모두 같은 형식의 하단 표기를 켭니다.
-      set_sketch_quote_flourish(true, { is_tarot_question: is_tarot_question });
+      // 하단 표기는 좋은말, 타로, 얼굴 문장 모두 숨깁니다.
+      set_sketch_quote_flourish(false);
       if (els.card_empty) {
         els.card_empty.hidden = true;
       }
       if (els.card_body) {
         els.card_body.hidden = false;
       }
-      // 스케치에서는 card_reveal(우측 점프→중앙)을 쓰지 않습니다.
-      // 별빛 연출 전에 글이 잠깐 보이는 깜빡임도 막습니다.
+      // 스케치에서는 card_reveal(우측 점프→중앙)과 바탕 반짝임을 쓰지 않습니다.
       els.result_card.classList.remove("is_revealing");
-      els.card_lead.style.opacity = "0";
+      els.card_lead.style.opacity = "";
       window.requestAnimationFrame(function on_open_sketch_quote_layout() {
         place_sketch_result_card_under_title();
-        window.requestAnimationFrame(function on_open_sketch_quote_sparkle() {
-          try {
-            if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
-              return;
-            }
-            els.card_lead.style.opacity = "";
-            play_sketch_quote_sparkle();
-            // 하단 표식도 문장과 같은 순간에 떠오릅니다.
-            reveal_sketch_quote_flourish();
-          } catch (error) {
-            els.card_lead.style.opacity = "";
-            reveal_sketch_quote_flourish();
-            console.error("스케치 문장 연출을 시작하지 못했습니다. 문장은 그대로 보여 줍니다.", error);
-          }
-        });
       });
     } catch (error) {
       console.error("상단 문장을 펼치지 못했습니다.", error);
@@ -1767,8 +1756,8 @@
     }
   }
 
-  // 위치 표시가 스스로 사라지기까지 기다리는 시간입니다.
-  const SCREEN_RAIL_MS = 5000;
+  // 화면 전환이 끝난 뒤, 위치 표시가 잠시 머물다 사라지기까지 기다리는 시간입니다.
+  const SCREEN_RAIL_AFTER_MS = 1800;
   // 버튼을 눌러 화면을 바꿀 때, 막대가 채워지는 기본 시간입니다. 화면 밀기와 비슷합니다.
   const SCREEN_RAIL_FILL_MS = 540;
   let screen_rail_timer = 0;
@@ -1780,6 +1769,10 @@
   let last_screen_rail_index = -1;
   // 지금 흰 채우기가 진행 중이면 참입니다.
   let is_screen_rail_filling = false;
+  // 빈곳을 눌러 켜 둔 위치 표시는 다시 누를 때까지 유지합니다.
+  let is_screen_rail_pinned = false;
+  // 화면을 민 직후의 클릭이 위치 표시를 다시 켜거나 끄지 않게 합니다.
+  let screen_rail_ignore_click_until = 0;
 
   /**
    * 움직임 줄이기를 켠 브라우저인지 확인합니다.
@@ -1844,11 +1837,51 @@
   }
 
   /**
-   * 위치 표시가 보이는 시간을 처음부터 다시 셉니다.
+   * 화면 전환이 끝난 뒤, 잠시 보여 주고 위치 표시를 숨깁니다.
+   * 빈곳을 눌러 켜 둔 경우에는 다시 누르기 전까지 숨기지 않습니다.
    */
-  function keep_screen_rail_visible() {
+  function schedule_screen_rail_hide() {
     window.clearTimeout(screen_rail_timer);
-    screen_rail_timer = window.setTimeout(hide_screen_rail, SCREEN_RAIL_MS);
+    screen_rail_timer = 0;
+    if (is_screen_rail_pinned) {
+      return;
+    }
+    screen_rail_timer = window.setTimeout(hide_screen_rail, SCREEN_RAIL_AFTER_MS);
+  }
+
+  /**
+   * 숨어 있던 위치 표시를 오른쪽 바깥에서 제자리로 날려 보냅니다.
+   */
+  function play_screen_rail_enter(rail) {
+    rail.classList.remove("is_shown");
+    if (prefers_still_rail_motion()) {
+      rail.classList.add("is_shown");
+      return;
+    }
+    // 오른쪽 밖 위치를 먼저 그린 뒤 제자리로 옮겨야 날아오는 움직임이 보입니다.
+    void rail.offsetWidth;
+    window.requestAnimationFrame(function start_screen_rail_enter() {
+      rail.classList.add("is_shown");
+    });
+  }
+
+  /**
+   * 위치 표시를 화면에 올립니다. 채우기 방향은 호출한 쪽에서 정합니다.
+   * 숨어 있다가 처음 보일 때만 오른쪽에서 날아옵니다.
+   */
+  function reveal_screen_rail(should_animate) {
+    const rail = document.getElementById("screen_rail");
+    if (!rail) {
+      console.error("화면 위치 표시를 찾지 못했습니다.");
+      return;
+    }
+    const was_hidden = rail.hidden;
+    paint_screen_rail({ animate: should_animate === true });
+    rail.hidden = false;
+    rail.setAttribute("aria-hidden", "false");
+    if (was_hidden) {
+      play_screen_rail_enter(rail);
+    }
   }
 
   /**
@@ -1918,31 +1951,57 @@
     const rail = document.getElementById("screen_rail");
     window.clearTimeout(screen_rail_timer);
     screen_rail_timer = 0;
+    is_screen_rail_pinned = false;
     stop_screen_rail_fill();
     last_screen_rail_index = -1;
     if (rail) {
+      rail.classList.remove("is_shown");
       rail.hidden = true;
       rail.setAttribute("aria-hidden", "true");
     }
   }
 
   /**
-   * 오른쪽에 위치 표시를 보여 주고, 잠시 뒤 숨깁니다.
+   * 빈곳을 눌러 위치 표시를 켜고, 다시 누르면 끕니다.
    * 처음 나타날 때는 방향 채우기 없이 바로 흰색으로 채웁니다.
    */
-  function show_screen_rail() {
+  function toggle_screen_rail() {
     try {
       const rail = document.getElementById("screen_rail");
       if (!rail) {
         console.error("화면 위치 표시를 찾지 못했습니다.");
         return;
       }
-      paint_screen_rail({ animate: false });
-      rail.hidden = false;
-      rail.setAttribute("aria-hidden", "false");
-      keep_screen_rail_visible();
+      if (!rail.hidden) {
+        hide_screen_rail();
+        return;
+      }
+      is_screen_rail_pinned = true;
+      window.clearTimeout(screen_rail_timer);
+      screen_rail_timer = 0;
+      reveal_screen_rail(false);
     } catch (error) {
-      console.error("화면 위치 표시를 보여 주지 못했습니다. 위쪽 버튼으로 화면을 확인할 수 있습니다.", error);
+      console.error("화면 위치 표시를 바꾸지 못했습니다. 위쪽 버튼으로 화면을 확인할 수 있습니다.", error);
+    }
+  }
+
+  /**
+   * 빈곳을 먼저 누르지 않고 화면을 밀어도 위치 표시를 보여 줍니다.
+   * 전환이 끝나기 전에는 숨기지 않습니다.
+   */
+  function on_screen_rail_swipe() {
+    try {
+      screen_rail_ignore_click_until = Date.now() + 700;
+      window.clearTimeout(screen_rail_timer);
+      screen_rail_timer = 0;
+      const rail = document.getElementById("screen_rail");
+      if (!rail || !rail.hidden) {
+        return;
+      }
+      is_screen_rail_pinned = false;
+      reveal_screen_rail(false);
+    } catch (error) {
+      console.error("화면을 미는 동안 위치 표시를 보여 주지 못했습니다.", error);
     }
   }
 
@@ -1956,7 +2015,6 @@
     }
     try {
       paint_screen_rail({ animate: true });
-      keep_screen_rail_visible();
     } catch (error) {
       console.error("화면 위치 표시를 바꾸지 못했습니다. 위쪽 버튼으로 화면을 확인할 수 있습니다.", error);
     }
@@ -1969,8 +2027,14 @@
   function on_screen_rail_slide_start(event) {
     try {
       const rail = document.getElementById("screen_rail");
-      if (!rail || rail.hidden) {
+      if (!rail) {
         return;
+      }
+      window.clearTimeout(screen_rail_timer);
+      screen_rail_timer = 0;
+      if (rail.hidden) {
+        is_screen_rail_pinned = false;
+        reveal_screen_rail(false);
       }
       const detail = event && event.detail ? event.detail : {};
       const here = screen_rail_index_for_design(detail.next_design);
@@ -1979,9 +2043,23 @@
         here: here,
         duration_ms: detail.duration_ms
       });
-      keep_screen_rail_visible();
     } catch (error) {
       console.error("화면이 넘어가는 동안 위치 표시를 채우지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 화면 전환이 끝나면 잠시 뒤 위치 표시를 숨깁니다.
+   */
+  function on_screen_rail_slide_settled() {
+    try {
+      const rail = document.getElementById("screen_rail");
+      if (!rail || rail.hidden) {
+        return;
+      }
+      schedule_screen_rail_hide();
+    } catch (error) {
+      console.error("화면 전환 뒤 위치 표시를 숨기지 못했습니다.", error);
     }
   }
 
@@ -1998,6 +2076,11 @@
         }
         was_music_open = is_music_open;
         sync_screen_rail();
+        // 밀어서 음악 목록을 연 경우에는 전환이 끝난 뒤 잠시 머물다 숨깁니다.
+        const rail = document.getElementById("screen_rail");
+        if (rail && !rail.hidden && !is_screen_rail_pinned) {
+          schedule_screen_rail_hide();
+        }
       });
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     } catch (error) {
@@ -2006,12 +2089,15 @@
   }
 
   /**
-   * 캐릭터·문장 방울·버튼이 아닌 빈 우주를 누르면 위치 표시를 보여 주고,
+   * 캐릭터·문장 방울·버튼이 아닌 빈 우주를 누르면 위치 표시를 켜거나 끄고,
    * 상단 문장이 열려 있으면 그 문장을 방울로 접습니다.
    */
   function on_sketch_empty_space_click(event) {
     try {
       if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        return;
+      }
+      if (Date.now() < screen_rail_ignore_click_until) {
         return;
       }
       const target = event && event.target;
@@ -2030,7 +2116,7 @@
       ) {
         return;
       }
-      show_screen_rail();
+      toggle_screen_rail();
       if (is_sketch_quote_open()) {
         dismiss_sketch_quote_to_bubble();
       }
@@ -2701,9 +2787,11 @@
       bind_aurora_slot(els.wise_quote_second, "wise_1", "slot_wise_second");
       document.addEventListener("today_word_design_change", on_design_change);
       document.addEventListener("today_word_music_choice", on_music_choice);
-      // 빈 우주를 누르면 위치 표시를 보여 주고, 열린 문장은 작은 비눗방울로 접습니다.
+      // 빈 우주를 누르면 위치 표시를 켜거나 끄고, 열린 문장은 작은 비눗방울로 접습니다.
       document.addEventListener("click", on_sketch_empty_space_click);
+      document.addEventListener("today_word_swipe_rail", on_screen_rail_swipe);
       document.addEventListener("today_word_slide_start", on_screen_rail_slide_start);
+      document.addEventListener("today_word_slide_settled", on_screen_rail_slide_settled);
       bind_screen_rail_music();
       // 창 크기가 바뀌면 제목 아래 문장 카드 위치를 다시 맞춥니다.
       window.addEventListener("resize", function on_resize_sketch_quote() {
