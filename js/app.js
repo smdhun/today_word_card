@@ -1528,20 +1528,21 @@
   }
 
   /**
-   * 문장 카드를 「마음에 드는 문장을 찾아볼까요」 바로 아래에 맞춥니다.
+   * 문장 카드를 위쪽 버튼 줄 바로 아래에 맞춥니다.
+   * 스케치 상단 안내 문구는 없으므로, 버튼 줄을 기준으로 둡니다.
    */
   function place_sketch_result_card_under_title() {
     try {
-      const intro = document.querySelector(".intro");
-      if (!intro || !els.result_card) {
+      const top_bar = document.querySelector(".top_bar");
+      if (!top_bar || !els.result_card) {
         return;
       }
-      /* 제목 바로 아래보다 조금 더 내려 숨이 트이게 둡니다. */
+      /* 버튼 줄 바로 아래보다 조금 더 내려 숨이 트이게 둡니다. */
       const gap_px = 28;
-      const top_px = Math.round(intro.getBoundingClientRect().bottom + gap_px);
+      const top_px = Math.round(top_bar.getBoundingClientRect().bottom + gap_px);
       document.documentElement.style.setProperty("--sketch_quote_top", top_px + "px");
     } catch (error) {
-      console.error("스케치 문장 위치를 제목 아래에 맞추지 못했습니다.", error);
+      console.error("스케치 문장 위치를 버튼 줄 아래에 맞추지 못했습니다.", error);
     }
   }
 
@@ -1766,15 +1767,251 @@
     }
   }
 
+  // 위치 표시가 스스로 사라지기까지 기다리는 시간입니다.
+  const SCREEN_RAIL_MS = 5000;
+  // 버튼을 눌러 화면을 바꿀 때, 막대가 채워지는 기본 시간입니다. 화면 밀기와 비슷합니다.
+  const SCREEN_RAIL_FILL_MS = 540;
+  let screen_rail_timer = 0;
+  // 채우기가 끝난 뒤 남은 표시를 지우는 타이머입니다.
+  let screen_rail_fill_timer = 0;
+  // 채우기를 다시 시작하면 이전 채우기를 무시하는 번호표입니다.
+  let screen_rail_fill_token = 0;
+  // 직전에 막대가 가리킨 칸입니다. 처음 보여 줄 때는 -1입니다.
+  let last_screen_rail_index = -1;
+  // 지금 흰 채우기가 진행 중이면 참입니다.
+  let is_screen_rail_filling = false;
+
   /**
-   * 캐릭터·문장 방울·버튼이 아닌 빈 우주를 누르면 상단 문장을 방울로 접습니다.
+   * 움직임 줄이기를 켠 브라우저인지 확인합니다.
+   */
+  function prefers_still_rail_motion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (error) {
+      console.error("움직임 설정을 확인하지 못했습니다.", error);
+      return false;
+    }
+  }
+
+  /**
+   * 음악 목록이 열려 있으면 네 번째 칸, 아니면 지금 화면 칸을 고릅니다.
+   */
+  function read_screen_rail_index() {
+    if (document.documentElement.classList.contains("is_music_list_open")) {
+      return 3;
+    }
+    return screen_rail_index_for_design(document.documentElement.dataset.design);
+  }
+
+  /**
+   * 화면 이름을 위치 표시 칸 번호로 바꿉니다.
+   */
+  function screen_rail_index_for_design(design) {
+    if (design === root.DESIGN_AURORA) {
+      return 1;
+    }
+    if (design === root.DESIGN_TAROT) {
+      return 2;
+    }
+    return 0;
+  }
+
+  /**
+   * 한 칸에 남은 채우기 표시를 지우고, 평소 흰색 막대로 되돌립니다.
+   */
+  function clear_screen_rail_fill(slot) {
+    if (!slot) {
+      return;
+    }
+    slot.classList.remove("is_filling", "is_fill_up", "is_fill_down");
+    slot.style.removeProperty("--rail_fill");
+    slot.style.removeProperty("--rail_fill_ms");
+  }
+
+  /**
+   * 진행 중인 채우기를 멈추고 모든 칸을 평소 모습으로 되돌립니다.
+   */
+  function stop_screen_rail_fill() {
+    screen_rail_fill_token += 1;
+    window.clearTimeout(screen_rail_fill_timer);
+    screen_rail_fill_timer = 0;
+    is_screen_rail_filling = false;
+    const rail = document.getElementById("screen_rail");
+    if (!rail) {
+      return;
+    }
+    rail.querySelectorAll(".screen_rail_slot").forEach(clear_screen_rail_fill);
+  }
+
+  /**
+   * 위치 표시가 보이는 시간을 처음부터 다시 셉니다.
+   */
+  function keep_screen_rail_visible() {
+    window.clearTimeout(screen_rail_timer);
+    screen_rail_timer = window.setTimeout(hide_screen_rail, SCREEN_RAIL_MS);
+  }
+
+  /**
+   * 새 칸의 둥근 막대를 화면이 넘어가는 방향으로 서서히 채웁니다.
+   * 칸 번호가 커지면 아래에서 위로, 작아지면 위에서 아래로 채웁니다.
+   */
+  function start_screen_rail_fill(slot, is_fill_up, duration_ms) {
+    const token = ++screen_rail_fill_token;
+    const fill_ms = Math.max(180, duration_ms || SCREEN_RAIL_FILL_MS);
+    is_screen_rail_filling = true;
+    slot.classList.add("is_filling", is_fill_up ? "is_fill_up" : "is_fill_down");
+    slot.style.setProperty("--rail_fill_ms", fill_ms + "ms");
+    slot.style.setProperty("--rail_fill", "0%");
+    // 0%를 먼저 그린 뒤 100%로 바꿔야 채우기가 중간부터 건너뛰지 않습니다.
+    void slot.offsetWidth;
+    window.requestAnimationFrame(function grow_screen_rail_fill() {
+      if (token !== screen_rail_fill_token) {
+        return;
+      }
+      slot.style.setProperty("--rail_fill", "100%");
+    });
+    window.clearTimeout(screen_rail_fill_timer);
+    screen_rail_fill_timer = window.setTimeout(function finish_screen_rail_fill() {
+      if (token !== screen_rail_fill_token) {
+        return;
+      }
+      is_screen_rail_filling = false;
+      clear_screen_rail_fill(slot);
+    }, fill_ms + 40);
+  }
+
+  /**
+   * 위치 표시의 막대를 지정한 칸으로 옮깁니다.
+   * animate가 참이고 칸이 바뀌면, 새 막대를 이동 방향에 맞춰 채웁니다.
+   */
+  function paint_screen_rail(options) {
+    const rail = document.getElementById("screen_rail");
+    if (!rail) {
+      return;
+    }
+    const settings = options || {};
+    const here = typeof settings.here === "number" ? settings.here : read_screen_rail_index();
+    const previous = last_screen_rail_index;
+    const can_animate = settings.animate === true
+      && previous >= 0
+      && previous !== here
+      && !prefers_still_rail_motion();
+    // 같은 칸으로 이미 채우는 중이면, 화면이 확정되어도 채우기를 다시 시작하지 않습니다.
+    if (is_screen_rail_filling && previous === here) {
+      return;
+    }
+    stop_screen_rail_fill();
+    const slots = rail.querySelectorAll(".screen_rail_slot");
+    slots.forEach(function mark_slot(slot, index) {
+      slot.classList.toggle("is_here", index === here);
+    });
+    last_screen_rail_index = here;
+    if (can_animate && slots[here]) {
+      start_screen_rail_fill(slots[here], here > previous, settings.duration_ms);
+    }
+  }
+
+  /**
+   * 위치 표시를 숨깁니다.
+   */
+  function hide_screen_rail() {
+    const rail = document.getElementById("screen_rail");
+    window.clearTimeout(screen_rail_timer);
+    screen_rail_timer = 0;
+    stop_screen_rail_fill();
+    last_screen_rail_index = -1;
+    if (rail) {
+      rail.hidden = true;
+      rail.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  /**
+   * 오른쪽에 위치 표시를 보여 주고, 잠시 뒤 숨깁니다.
+   * 처음 나타날 때는 방향 채우기 없이 바로 흰색으로 채웁니다.
+   */
+  function show_screen_rail() {
+    try {
+      const rail = document.getElementById("screen_rail");
+      if (!rail) {
+        console.error("화면 위치 표시를 찾지 못했습니다.");
+        return;
+      }
+      paint_screen_rail({ animate: false });
+      rail.hidden = false;
+      rail.setAttribute("aria-hidden", "false");
+      keep_screen_rail_visible();
+    } catch (error) {
+      console.error("화면 위치 표시를 보여 주지 못했습니다. 위쪽 버튼으로 화면을 확인할 수 있습니다.", error);
+    }
+  }
+
+  /**
+   * 표시가 보이는 동안 화면이나 음악 목록이 바뀌면 막대를 옮기고 채웁니다.
+   */
+  function sync_screen_rail() {
+    const rail = document.getElementById("screen_rail");
+    if (!rail || rail.hidden) {
+      return;
+    }
+    try {
+      paint_screen_rail({ animate: true });
+      keep_screen_rail_visible();
+    } catch (error) {
+      console.error("화면 위치 표시를 바꾸지 못했습니다. 위쪽 버튼으로 화면을 확인할 수 있습니다.", error);
+    }
+  }
+
+  /**
+   * 화면이 밀려 넘어가기 시작하면, 도착할 칸을 그 방향으로 채웁니다.
+   * 밀기가 끝난 뒤 화면이 확정되어도 같은 칸이면 채우기를 다시 하지 않습니다.
+   */
+  function on_screen_rail_slide_start(event) {
+    try {
+      const rail = document.getElementById("screen_rail");
+      if (!rail || rail.hidden) {
+        return;
+      }
+      const detail = event && event.detail ? event.detail : {};
+      const here = screen_rail_index_for_design(detail.next_design);
+      paint_screen_rail({
+        animate: true,
+        here: here,
+        duration_ms: detail.duration_ms
+      });
+      keep_screen_rail_visible();
+    } catch (error) {
+      console.error("화면이 넘어가는 동안 위치 표시를 채우지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 음악 목록이 열리고 닫힐 때 위치 표시를 맞춥니다.
+   */
+  function bind_screen_rail_music() {
+    try {
+      let was_music_open = document.documentElement.classList.contains("is_music_list_open");
+      const observer = new MutationObserver(function on_music_class() {
+        const is_music_open = document.documentElement.classList.contains("is_music_list_open");
+        if (is_music_open === was_music_open) {
+          return;
+        }
+        was_music_open = is_music_open;
+        sync_screen_rail();
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    } catch (error) {
+      console.error("음악 목록과 위치 표시를 연결하지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 캐릭터·문장 방울·버튼이 아닌 빈 우주를 누르면 위치 표시를 보여 주고,
+   * 상단 문장이 열려 있으면 그 문장을 방울로 접습니다.
    */
   function on_sketch_empty_space_click(event) {
     try {
       if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
-        return;
-      }
-      if (!is_sketch_quote_open()) {
         return;
       }
       const target = event && event.target;
@@ -1793,7 +2030,10 @@
       ) {
         return;
       }
-      dismiss_sketch_quote_to_bubble();
+      show_screen_rail();
+      if (is_sketch_quote_open()) {
+        dismiss_sketch_quote_to_bubble();
+      }
     } catch (error) {
       console.error("빈 공간 터치를 처리하지 못했습니다.", error);
     }
@@ -2354,6 +2594,7 @@
         }
       }
       last_design = design;
+      sync_screen_rail();
       aurora_motion_no += 1;
       window.clearTimeout(aurora_hold_timer);
       release_flying_image();
@@ -2460,8 +2701,10 @@
       bind_aurora_slot(els.wise_quote_second, "wise_1", "slot_wise_second");
       document.addEventListener("today_word_design_change", on_design_change);
       document.addEventListener("today_word_music_choice", on_music_choice);
-      // 빈 우주를 누르면 상단 문장을 작은 비눗방울로 접습니다.
+      // 빈 우주를 누르면 위치 표시를 보여 주고, 열린 문장은 작은 비눗방울로 접습니다.
       document.addEventListener("click", on_sketch_empty_space_click);
+      document.addEventListener("today_word_slide_start", on_screen_rail_slide_start);
+      bind_screen_rail_music();
       // 창 크기가 바뀌면 제목 아래 문장 카드 위치를 다시 맞춥니다.
       window.addEventListener("resize", function on_resize_sketch_quote() {
         if (

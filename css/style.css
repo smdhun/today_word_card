@@ -1286,6 +1286,76 @@ html.is_music_list_open .top_bar {
   color: var(--ink);
 }
 
+/* 화면 위치 표시. 지금 칸만 둥근 막대이고 나머지는 작은 원입니다. */
+.screen_rail {
+  position: fixed;
+  top: 46%;
+  right: 14px;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7.2px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.screen_rail[hidden] {
+  display: none;
+}
+
+.screen_rail_slot {
+  position: relative;
+  overflow: hidden;
+  width: 9px;
+  height: 9px;
+  border: 1.35px solid rgba(255, 255, 255, 0.64);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: 0 0 6px rgba(8, 16, 32, 0.55);
+}
+
+/* 지금 화면 칸은 둥근 막대이고, 평소에는 뒤가 비치는 흰색으로 채웁니다. */
+.screen_rail_slot.is_here {
+  height: 28.8px;
+  border-radius: 7.2px;
+  background: rgba(255, 255, 255, 0.64);
+}
+
+/* 화면이 바뀌는 동안에는 흰 바탕을 비우고, 아래 흰 막대가 방향대로 차오릅니다. */
+.screen_rail_slot.is_here.is_filling {
+  background: transparent;
+}
+
+.screen_rail_slot.is_filling::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--rail_fill, 0%);
+  background: rgba(255, 255, 255, 0.64);
+  pointer-events: none;
+  transition: height var(--rail_fill_ms, 540ms) cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* 다음 화면(위로 넘김)은 아래에서 위로 채웁니다. */
+.screen_rail_slot.is_fill_up::after {
+  top: auto;
+  bottom: 0;
+}
+
+/* 이전 화면(아래로 넘김)은 위에서 아래로 채웁니다. */
+.screen_rail_slot.is_fill_down::after {
+  top: 0;
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen_rail_slot.is_filling::after {
+    transition: none;
+  }
+}
+
 /* ───────── 본문 틀 ───────── */
 
 .stage {

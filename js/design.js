@@ -689,6 +689,24 @@
   }
 
   /**
+   * 화면이 실제로 넘어가기 시작하면 위치 표시가 같은 시간에 채워지도록 알립니다.
+   * direction이 -1이면 위로 다음 화면, 1이면 아래로 이전 화면입니다.
+   */
+  function notify_slide_start(next_design, direction, duration_ms) {
+    try {
+      document.dispatchEvent(new CustomEvent("today_word_slide_start", {
+        detail: {
+          next_design: next_design,
+          direction: direction,
+          duration_ms: duration_ms
+        }
+      }));
+    } catch (error) {
+      console.error("화면이 넘어가기 시작했다는 소식을 전하지 못했습니다.", error);
+    }
+  }
+
+  /**
    * 옛 화면과 새 화면을 나란히 두고 같은 속도로 밀어서 이어 줍니다.
    */
   function play_joined_slide(next_design, delta_y, duration_scale) {
@@ -711,6 +729,8 @@
     document.documentElement.classList.add("is_design_sliding");
     stage.classList.remove("is_design_sliding");
     stage.style.transform = slide_transform(stage_start);
+    // 화면이 바뀌기 직전에 알려, 위치 막대가 이 넘김 시간과 같게 채워지게 합니다.
+    notify_slide_start(next_design, direction, join_ms);
     commit_design(next_design);
     window.requestAnimationFrame(function start_join() {
       if (token !== slide_token) {
@@ -778,6 +798,8 @@
     stage.classList.add("is_design_sliding");
     slide_preview.classList.add("is_design_sliding");
     void stage.offsetWidth;
+    // 손가락을 뗀 뒤 화면이 가운데로 들어오는 동안 위치 막대도 같이 채웁니다.
+    notify_slide_start(next_design, direction, duration_ms);
     stage.style.transform = slide_transform(end_shift);
     slide_preview.style.transform = slide_transform(end_shift - direction * travel);
     move_aurora_sky(end_shift, true, duration_ms);

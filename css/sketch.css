@@ -31,52 +31,9 @@
   gap: 0;
 }
 
-/*
- * 스케치 상단 제목: 글자만 두고, 뒤는 우주 배경이 그대로 비치게 합니다.
- * (감정색 글로우·박스 배경은 쓰지 않습니다.)
- */
+/* 스케치 상단에는 안내 문구를 두지 않습니다. 오로라·타로 제목은 그대로 둡니다. */
 :root[data-design="sketch"] .intro {
-  position: relative;
-  z-index: 30;
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 16px;
-  text-align: center;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-:root[data-design="sketch"] .intro h1 {
-  margin: 0;
-  max-width: 100%;
-  font-family: var(--font_label);
-  font-size: clamp(17px, 4.6vw, 24px);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-design="sketch"] .title_tarot {
   display: none;
-}
-
-:root[data-design="sketch"] .title_aurora {
-  display: block;
-  overflow: hidden;
-  color: color-mix(in srgb, #e8eef8 78%, var(--sketch_title_tint, #f5c26b) 22%);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  /* 배경 글로우는 제거하고, 가독용 얇은 그림자만 둡니다. */
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-  background: transparent;
-  box-shadow: none;
-  transition: color 0.45s ease;
 }
 
 :root[data-design="sketch"] .relation_guide,
@@ -108,7 +65,7 @@
 }
 
 /*
- * 스케치 문장: 「마음에 드는 문장을 찾아볼까요」 바로 아래에 문장만 띄웁니다.
+ * 스케치 문장: 위쪽 버튼 줄 아래에 문장만 띄웁니다.
  * 사각형 테두리·박스 배경은 쓰지 않습니다.
  */
 :root[data-design="sketch"] .layout > .result_card {
