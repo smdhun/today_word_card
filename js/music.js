@@ -472,6 +472,100 @@
     }, OFFER_DOG_DELAY_MS);
   }
 
+  /**
+   * 안내 페이지를 다녀왔다는 표시를 남깁니다.
+   * 첫 화면으로 돌아왔을 때 음악 질문을 다시 열지 않기 위한 표시입니다.
+   */
+  function remember_skip_music_offer() {
+    try {
+      if (!window.sessionStorage || !root.MUSIC_OFFER_SKIP_KEY) {
+        return;
+      }
+      window.sessionStorage.setItem(root.MUSIC_OFFER_SKIP_KEY, "1");
+    } catch (error) {
+      console.error("안내 페이지 방문 표시를 남기지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 주소에서 파일 이름만 꺼냅니다. 예: /privacy.html -> privacy.html
+   */
+  function read_page_name(page_url) {
+    try {
+      const path_name = new URL(page_url, window.location.href).pathname;
+      const parts = path_name.split("/");
+      return parts[parts.length - 1] || "";
+    } catch (error) {
+      console.error("페이지 이름을 읽지 못했습니다.", error);
+      return "";
+    }
+  }
+
+  /**
+   * 소개, 이용 방법처럼 글로 읽는 안내 페이지인지 확인합니다.
+   */
+  function is_legal_page_name(page_name) {
+    const legal_pages = root.LEGAL_PAGE_NAMES || [];
+    return legal_pages.indexOf(page_name) !== -1;
+  }
+
+  /**
+   * 안내 페이지 방문 표시를 지웁니다.
+   * 다음에 프로그램을 처음 시작할 때는 다시 묻기 위해 사용합니다.
+   */
+  function clear_skip_music_offer() {
+    try {
+      if (!window.sessionStorage || !root.MUSIC_OFFER_SKIP_KEY) {
+        return;
+      }
+      window.sessionStorage.removeItem(root.MUSIC_OFFER_SKIP_KEY);
+    } catch (error) {
+      console.error("안내 페이지 방문 표시를 지우지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 안내 메뉴를 다녀온 뒤 스케치 첫 화면으로 돌아온 경우인지 확인합니다.
+   * 프로그램을 처음 시작하거나 첫 화면을 새로고침한 경우에는 건너뛰지 않습니다.
+   */
+  function should_skip_music_offer() {
+    try {
+      const referrer_name = read_page_name(document.referrer || "");
+      // 소개, 개인정보 같은 안내 페이지에서 바로 돌아온 경우입니다.
+      if (is_legal_page_name(referrer_name)) {
+        return true;
+      }
+      const has_skip_mark = Boolean(
+        window.sessionStorage &&
+        root.MUSIC_OFFER_SKIP_KEY &&
+        window.sessionStorage.getItem(root.MUSIC_OFFER_SKIP_KEY) === "1"
+      );
+      // 이전 주소를 알 수 없어도, 안내 링크를 누른 표시가 있으면 돌아온 것으로 봅니다.
+      // 이전 주소가 첫 화면이면 새로고침이므로 처음 시작과 같이 묻습니다.
+      if (has_skip_mark && referrer_name === "") {
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error("음악 질문을 건너뛸지 확인하지 못했습니다. 질문은 그대로 엽니다.", error);
+      return false;
+    }
+  }
+
+  /**
+   * 첫 화면의 안내 링크를 누르면, 돌아왔을 때 음악 질문을 건너뛰도록 표시합니다.
+   */
+  function bind_legal_nav_skip() {
+    try {
+      const links = document.querySelectorAll(".site_legal_nav a, .site_noscript a");
+      links.forEach(function bind_skip(link) {
+        link.addEventListener("click", remember_skip_music_offer);
+      });
+    } catch (error) {
+      console.error("안내 링크를 연결하지 못했습니다.", error);
+    }
+  }
+
   function open_music_offer() {
     const offer = document.getElementById("music_offer");
     const yes_button = document.getElementById("music_offer_yes");
@@ -1953,13 +2047,22 @@
           }
           offer.classList.remove("is_card_in");
         });
-        /* 처음 오로라가 열린 뒤에 한 번만 묻습니다. */
+        /* 처음 화면이 열린 뒤에 한 번만 묻습니다. 안내 페이지에서 돌아오면 묻지 않습니다. */
         let has_asked_music = false;
+        bind_legal_nav_skip();
         document.addEventListener("today_word_aurora_swipe", function on_aurora_swipe() {
           if (has_asked_music || is_offer_open) {
             return;
           }
           has_asked_music = true;
+          const is_return_from_legal = should_skip_music_offer();
+          // 이번 판단이 끝나면 표시를 지워, 다음 첫 시작에서는 다시 묻게 합니다.
+          clear_skip_music_offer();
+          if (is_return_from_legal) {
+            // 질문을 건너뛰어도, 오로라 캐릭터 변화는 선택을 마친 뒤와 같이 시작합니다.
+            document.dispatchEvent(new CustomEvent("today_word_music_choice"));
+            return;
+          }
           open_music_offer();
         });
       }

@@ -32,6 +32,16 @@
   root.DESIGN_STORAGE_KEY = "today_word_card_design";
   // 위쪽 버튼 안내를 이미 본 브라우저인지 기억하는 서랍 이름입니다.
   root.DESIGN_HINT_KEY = "today_word_card_design_hint";
+  // 소개·개인정보 같은 안내 페이지를 다녀온 뒤에는 음악 질문을 다시 열지 않습니다.
+  root.MUSIC_OFFER_SKIP_KEY = "today_word_card_skip_music_offer";
+  root.LEGAL_PAGE_NAMES = [
+    "about.html",
+    "guide.html",
+    "moods.html",
+    "privacy.html",
+    "terms.html",
+    "contact.html",
+  ];
 
   // 사용자에게 보여줄 안내. 원인 내부 정보는 넣지 않습니다.
   // 글자는 js/i18n.js의 msg_ 키에 있고, 읽을 때마다 지금 언어로 가져옵니다.

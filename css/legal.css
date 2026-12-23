@@ -1,0 +1,152 @@
+/*
+ * 소개, 개인정보, 문의처럼 글로 읽는 안내 페이지의 모양입니다.
+ * 앱 화면과 달리 글을 위에서 아래로 천천히 읽을 수 있게 둡니다.
+ */
+:root {
+  color-scheme: dark;
+  --legal_bg: #0e1324;
+  --legal_card: rgba(22, 28, 48, 0.92);
+  --legal_ink: #eef3fb;
+  --legal_soft: #c5d0e4;
+  --legal_line: rgba(233, 226, 210, 0.28);
+  --legal_link: #f0d7a2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body.legal_page {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(245, 194, 107, 0.12) 0%, transparent 42%),
+    linear-gradient(180deg, #080d1e 0%, #0e1324 52%, #161b2c 100%);
+  color: var(--legal_ink);
+  font-family: "Noto Serif KR", "Nanum Myeongjo", Batang, serif;
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+.legal_wrap {
+  width: min(760px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+}
+
+.legal_top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.legal_brand {
+  color: var(--legal_ink);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.legal_nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.legal_nav a,
+.legal_foot a,
+.legal_page a {
+  color: var(--legal_link);
+}
+
+.legal_card {
+  padding: 24px 22px 28px;
+  border: 1px solid var(--legal_line);
+  border-radius: 12px;
+  background: var(--legal_card);
+}
+
+.legal_card h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.legal_card h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.legal_card p,
+.legal_card li {
+  color: var(--legal_soft);
+}
+
+.legal_card ul,
+.legal_card ol {
+  padding-left: 1.2em;
+}
+
+.legal_note {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--legal_link);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.legal_foot {
+  margin-top: 18px;
+  color: var(--legal_soft);
+  font-size: 14px;
+}
+
+/* 첫 화면 아래의 안내 링크입니다. 스케치에서도 숨기지 않습니다. */
+.site_legal_nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: center;
+  padding: 10px 12px 16px;
+  font-family: "Plus Jakarta Sans", "Malgun Gothic", sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.site_legal_nav a {
+  color: rgba(238, 243, 251, 0.82);
+  text-underline-offset: 3px;
+}
+
+.site_noscript {
+  margin: 16px;
+  padding: 16px;
+  color: #eef3fb;
+}
+
+/* 첫 화면을 떠나지 않고 안내 글을 보여 주는 덮개입니다. 아래 음악은 계속 재생됩니다. */
+.legal_overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #0e1324;
+}
+
+.legal_overlay[hidden] {
+  display: none;
+}
+
+.legal_overlay_frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #0e1324;
+}
+
+html.is_legal_overlay_open,
+html.is_legal_overlay_open body {
+  overflow: hidden;
+}

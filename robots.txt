@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://today-word-card.pages.dev/sitemap.xml
