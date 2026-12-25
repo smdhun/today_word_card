@@ -95,5 +95,12 @@
     face_camera_permission: "Please allow camera access and tap again.",
     face_pick_failed: "Couldn't pick a recommendation. Please take it again.",
     face_preparing: "Getting ready to read your face.",
+    legal_nav: "Site guide",
+    legal_about: "About",
+    legal_guide: "How to use",
+    legal_moods: "Mood guide",
+    legal_privacy: "Privacy",
+    legal_terms: "Terms",
+    legal_contact: "Contact",
   });
 })();

@@ -95,5 +95,12 @@
     face_camera_permission: "請允許使用相機後再點一次。",
     face_pick_failed: "無法選出推薦的句子。請重新拍攝。",
     face_preparing: "正在準備辨識你的臉部。",
+    legal_nav: "網站說明",
+    legal_about: "介紹",
+    legal_guide: "使用方法",
+    legal_moods: "心情說明",
+    legal_privacy: "隱私",
+    legal_terms: "使用說明",
+    legal_contact: "聯絡",
   });
 })();

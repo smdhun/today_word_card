@@ -12,6 +12,11 @@
   --legal_link: #f0d7a2;
 }
 
+/* 고른 언어의 안내 글을 받는 동안만 화면을 가립니다. 한국어가 잠깐 보였다 바뀌지 않게 합니다. */
+html.is_legal_language_loading body.legal_page {
+  visibility: hidden;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -97,6 +102,16 @@ body.legal_page {
   background: rgba(255, 255, 255, 0.04);
 }
 
+/* 소개 페이지 아래의 음악 출처 목록입니다. 곡 이름을 누르면 Pixabay 원본 페이지가 열립니다. */
+.legal_music_list {
+  margin: 12px 0 0;
+  padding-left: 1.2em;
+}
+
+.legal_music_list li {
+  margin-bottom: 6px;
+}
+
 .legal_foot {
   margin-top: 18px;
   color: var(--legal_soft);
@@ -134,6 +149,28 @@ body.legal_page {
   background: #0e1324;
 }
 
+/*
+ * 안내 글을 열어도 위쪽 띠는 그대로 둡니다.
+ * 언어, 스케치, 오로라, 타로, 뮤직, 음색 막대, 스피커를 안내 중에도 누를 수 있게 합니다.
+ */
+html.is_legal_overlay_open .top_bar,
+html.is_legal_overlay_open.is_music_list_open .top_bar,
+html.is_legal_overlay_open.is_language_list_open .top_bar,
+:root[data-design="sketch"].is_legal_overlay_open .top_bar,
+:root[data-design="sketch"].is_legal_overlay_open.is_music_list_open .top_bar,
+:root[data-design="sketch"].is_legal_overlay_open.is_language_list_open .top_bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 90;
+}
+
+/* 안내 글은 위쪽 띠 아래에서 시작합니다. 높이는 js/legal_overlay.js가 잽니다. */
+html.is_legal_overlay_open .legal_overlay {
+  top: var(--legal_chrome_height, 64px);
+}
+
 .legal_overlay[hidden] {
   display: none;
 }
@@ -149,4 +186,42 @@ body.legal_page {
 html.is_legal_overlay_open,
 html.is_legal_overlay_open body {
   overflow: hidden;
+}
+
+/* 언어별 글꼴: 안내 글도 그 나라 글꼴로 읽히게 합니다. */
+html[lang="ja"] body.legal_page {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif KR", serif;
+}
+
+html[lang="zh-Hans"] body.legal_page {
+  font-family: "Songti SC", "SimSun", "Noto Serif SC", "Noto Serif KR", serif;
+}
+
+html[lang="zh-Hant"] body.legal_page {
+  font-family: "Songti TC", "PMingLiU", "Noto Serif TC", "Noto Serif KR", serif;
+}
+
+html[lang="ar"] body.legal_page {
+  font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+html[lang="hi"] body.legal_page {
+  font-family: "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif;
+}
+
+/* 아랍어 안내 글은 오른쪽에서 왼쪽으로 읽습니다. */
+html[lang="ar"] body.legal_page {
+  direction: rtl;
+}
+
+html[lang="ar"] .legal_note {
+  border-left: 0;
+  border-right: 3px solid var(--legal_link);
+}
+
+html[lang="ar"] .legal_music_list,
+html[lang="ar"] .legal_card ul,
+html[lang="ar"] .legal_card ol {
+  padding-left: 0;
+  padding-right: 1.2em;
 }

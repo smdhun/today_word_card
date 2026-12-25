@@ -95,5 +95,12 @@
     face_camera_permission: "Разрешите доступ к камере и нажмите снова.",
     face_pick_failed: "Не удалось подобрать фразу. Снимите ещё раз.",
     face_preparing: "Готовимся прочитать ваше лицо.",
+    legal_nav: "Справка сайта",
+    legal_about: "О сайте",
+    legal_guide: "Как пользоваться",
+    legal_moods: "Настроения",
+    legal_privacy: "Конфиденциальность",
+    legal_terms: "Правила",
+    legal_contact: "Контакты",
   });
 })();

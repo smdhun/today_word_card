@@ -95,5 +95,12 @@
     face_camera_permission: "कृपया कैमरे की अनुमति दें और फिर दबाएँ।",
     face_pick_failed: "सुझाया गया वाक्य नहीं चुना जा सका। कृपया फिर से फ़ोटो लें।",
     face_preparing: "आपका चेहरा पढ़ने की तैयारी हो रही है।",
+    legal_nav: "साइट मार्गदर्शन",
+    legal_about: "परिचय",
+    legal_guide: "उपयोग",
+    legal_moods: "मनोदशा",
+    legal_privacy: "गोपनीयता",
+    legal_terms: "नियम",
+    legal_contact: "संपर्क",
   });
 })();

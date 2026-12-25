@@ -95,5 +95,12 @@
     face_camera_permission: "Permita o acesso à câmera e toque de novo.",
     face_pick_failed: "Não foi possível escolher uma frase recomendada. Capture de novo.",
     face_preparing: "Preparando a leitura do seu rosto.",
+    legal_nav: "Guia do site",
+    legal_about: "Sobre",
+    legal_guide: "Como usar",
+    legal_moods: "Guia de humor",
+    legal_privacy: "Privacidade",
+    legal_terms: "Termos",
+    legal_contact: "Contato",
   });
 })();

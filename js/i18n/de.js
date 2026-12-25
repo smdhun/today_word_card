@@ -95,5 +95,12 @@
     face_camera_permission: "Bitte erlaube den Kamerazugriff und tippe erneut.",
     face_pick_failed: "Es konnte kein empfohlener Satz gewählt werden. Bitte nimm erneut auf.",
     face_preparing: "Das Lesen deines Gesichts wird vorbereitet.",
+    legal_nav: "Seitenhinweise",
+    legal_about: "Über uns",
+    legal_guide: "Anleitung",
+    legal_moods: "Stimmungen",
+    legal_privacy: "Datenschutz",
+    legal_terms: "Hinweise",
+    legal_contact: "Kontakt",
   });
 })();

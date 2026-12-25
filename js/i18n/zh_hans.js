@@ -95,5 +95,12 @@
     face_camera_permission: "请允许使用相机后再点一次。",
     face_pick_failed: "无法选出推荐的句子。请重新拍摄。",
     face_preparing: "正在准备识别你的面部。",
+    legal_nav: "网站说明",
+    legal_about: "介绍",
+    legal_guide: "使用方法",
+    legal_moods: "心情说明",
+    legal_privacy: "隐私",
+    legal_terms: "使用说明",
+    legal_contact: "联系",
   });
 })();

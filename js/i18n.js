@@ -14,7 +14,7 @@
   // 처음 방문해서 고른 언어가 없을 때 보여 줄 언어입니다.
   const LANGUAGE_FIRST_VISIT = "en";
   const LANGUAGE_FOLDER = "js/i18n/";
-  const LANGUAGE_FILE_VERSION = "20261126b";
+  const LANGUAGE_FILE_VERSION = "20261225a";
   // 오로라 문장, 격언, 타로 글의 번역입니다. 화면 글자보다 커서 따로 받습니다.
   const CONTENT_FOLDER = "js/i18n/content/";
   const CONTENT_FILE_VERSION = "20261127c";
@@ -132,6 +132,13 @@
     face_camera_permission: "카메라 권한을 허용한 뒤 다시 눌러 주세요.",
     face_pick_failed: "추천 글을 고르지 못했습니다. 다시 찍어 주세요.",
     face_preparing: "얼굴을 읽을 준비를 하고 있습니다.",
+    legal_nav: "사이트 안내",
+    legal_about: "소개",
+    legal_guide: "이용 방법",
+    legal_moods: "기분별 안내",
+    legal_privacy: "개인정보",
+    legal_terms: "이용 안내",
+    legal_contact: "문의",
   };
 
   const dictionaries = { ko: KO_TEXT };

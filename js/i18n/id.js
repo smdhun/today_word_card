@@ -95,5 +95,12 @@
     face_camera_permission: "Izinkan akses kamera, lalu ketuk lagi.",
     face_pick_failed: "Kalimat rekomendasi gagal dipilih. Silakan ambil foto lagi.",
     face_preparing: "Sedang bersiap membaca wajah Anda.",
+    legal_nav: "Panduan situs",
+    legal_about: "Tentang",
+    legal_guide: "Cara pakai",
+    legal_moods: "Panduan suasana",
+    legal_privacy: "Privasi",
+    legal_terms: "Ketentuan",
+    legal_contact: "Kontak",
   });
 })();

@@ -96,5 +96,12 @@
     face_camera_permission: "يُرجى السماح باستخدام الكاميرا ثم الضغط مرة أخرى.",
     face_pick_failed: "تعذّر اختيار عبارة مقترحة. يُرجى الالتقاط مرة أخرى.",
     face_preparing: "جارٍ التحضير لقراءة وجهك.",
+    legal_nav: "دليل الموقع",
+    legal_about: "تعريف",
+    legal_guide: "طريقة الاستخدام",
+    legal_moods: "دليل المزاج",
+    legal_privacy: "الخصوصية",
+    legal_terms: "الشروط",
+    legal_contact: "تواصل",
   });
 })();

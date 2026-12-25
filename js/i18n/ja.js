@@ -95,5 +95,12 @@
     face_camera_permission: "カメラへのアクセスを許可してから、もう一度押してください。",
     face_pick_failed: "おすすめの言葉を選べませんでした。もう一度撮ってください。",
     face_preparing: "顔を読み取る準備をしています。",
+    legal_nav: "サイト案内",
+    legal_about: "紹介",
+    legal_guide: "使い方",
+    legal_moods: "気分の案内",
+    legal_privacy: "プライバシー",
+    legal_terms: "利用案内",
+    legal_contact: "問い合わせ",
   });
 })();

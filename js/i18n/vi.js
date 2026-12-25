@@ -95,5 +95,12 @@
     face_camera_permission: "Vui lòng cho phép dùng camera rồi nhấn lại.",
     face_pick_failed: "Không chọn được câu gợi ý. Vui lòng chụp lại.",
     face_preparing: "Đang chuẩn bị đọc khuôn mặt của bạn.",
+    legal_nav: "Hướng dẫn trang",
+    legal_about: "Giới thiệu",
+    legal_guide: "Cách dùng",
+    legal_moods: "Hướng dẫn cảm xúc",
+    legal_privacy: "Quyền riêng tư",
+    legal_terms: "Điều khoản",
+    legal_contact: "Liên hệ",
   });
 })();
