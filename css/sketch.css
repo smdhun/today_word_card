@@ -6,6 +6,20 @@
   background: #080d1e;
 }
 
+/*
+ * 스케치 위쪽 띠에서 Music과 음색 막대 사이 간격을 지금의 두 배로 둡니다.
+ * 좁은 화면은 4px, 그보다 넓은 화면은 8px이 기본이므로 각각 8px, 16px입니다.
+ */
+:root[data-design="sketch"] .music_head {
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  :root[data-design="sketch"] .music_head {
+    gap: 8px;
+  }
+}
+
 /* 위 버튼 아래를 우주 배경이 끝까지 쓰도록, 화면 높이로 고정합니다. */
 :root[data-design="sketch"] body {
   display: flex;
@@ -536,6 +550,10 @@
   .sketch_quote_bubble.is_floating {
     animation: none;
   }
+
+  :root[data-design="sketch"] .layout > .panel {
+    transition: none;
+  }
 }
 
 :root[data-design="sketch"] .layout > .panel {
@@ -545,6 +563,19 @@
   background: transparent;
   box-shadow: none;
   overflow: visible;
+  /* 빈곳을 누르면 아래로 밀어 넣고, 다시 누르면 위로 밀어 올립니다. */
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 840ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 560ms ease;
+}
+
+/* 감정 카드를 화면 아래 바깥으로 밀어 넣습니다. 안내 링크 높이까지 내려야 다 숨습니다. */
+:root[data-design="sketch"].is_sketch_mood_tucked .layout > .panel {
+  transform: translateY(calc(100% + 52px + env(safe-area-inset-bottom, 0px)));
+  opacity: 0;
+  pointer-events: none;
 }
 
 :root[data-design="sketch"] .layout > .panel::before {
@@ -1242,57 +1273,56 @@
   );
 }
 
-.sketch_float_face_faces::before,
-.sketch_float_face_faces::after {
-  /* 캐릭터용 유리 하이라이트 대신, 렌즈만 보이게 끕니다. */
-  content: none;
-}
-
-.sketch_float_face_lens {
-  position: absolute;
-  inset: 16%;
-  z-index: 2;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.62);
-  background:
-    radial-gradient(
-      circle at 32% 28%,
-      rgba(255, 255, 255, 0.5) 0%,
-      rgba(255, 255, 255, 0.12) 22%,
-      transparent 46%
-    ),
-    radial-gradient(
-      circle at 50% 58%,
-      rgba(160, 210, 255, 0.22) 0%,
-      rgba(30, 55, 100, 0.45) 72%,
-      rgba(12, 28, 55, 0.65) 100%
-    );
-  box-shadow:
-    inset 0 0 0 1px rgba(180, 220, 255, 0.25),
-    0 0 10px rgba(140, 200, 255, 0.2);
-  pointer-events: none;
-}
-
-/* 렌즈 십자 가이드 (가로·세로) */
-.sketch_float_face_lens::before,
-.sketch_float_face_lens::after {
+/* 얼굴 방울도 다른 방울처럼 가장자리 안개와 좌상단 반사빛을 켭니다. */
+.sketch_float_face_faces::before {
   content: "";
+}
+
+.sketch_float_face_faces::after {
+  content: "";
+}
+
+/* 얼굴 스캔 아이콘 두 장을 겹쳐, 파란 선과 밝은 선을 천천히 바꿉니다. */
+.sketch_float_face_icon {
   position: absolute;
   left: 50%;
   top: 50%;
-  background: rgba(255, 255, 255, 0.55);
-  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 72%;
+  height: 72%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: contain;
   pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%);
 }
 
-.sketch_float_face_lens::before {
-  width: 44%;
-  height: 1px;
+.sketch_float_face_icon_blue {
+  opacity: 1;
 }
 
-.sketch_float_face_lens::after {
-  width: 1px;
-  height: 44%;
+.sketch_float_face_icon_light {
+  opacity: 0;
+  animation: sketchFaceIconShift 8s ease-in-out infinite;
+}
+
+/* 파란 선을 잠시 보여 준 뒤 밝은 선으로 바꾸고, 다시 파란 선으로 돌아갑니다. */
+@keyframes sketchFaceIconShift {
+  0%,
+  18% {
+    opacity: 0;
+  }
+
+  50%,
+  68% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 /*
@@ -1485,6 +1515,7 @@
   .sketch_float_joy_rim,
   .sketch_float_joy_wrap::after,
   .sketch_float_joy,
+  .sketch_float_face_icon_light,
   .sketch_float_tarot_flipper {
     animation: none !important;
     transition: none !important;
@@ -1521,6 +1552,15 @@
 
   .sketch_float_joy_wrap::after {
     display: none;
+  }
+
+  /* 움직임을 줄이면 밝은 선만 고정해, 작은 방울에서도 아이콘이 보이게 합니다. */
+  .sketch_float_face_icon_blue {
+    opacity: 0;
+  }
+
+  .sketch_float_face_icon_light {
+    opacity: 1;
   }
 }
 

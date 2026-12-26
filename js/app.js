@@ -1758,6 +1758,8 @@
 
   // 화면 전환이 끝난 뒤, 위치 표시가 잠시 머물다 사라지기까지 기다리는 시간입니다.
   const SCREEN_RAIL_AFTER_MS = 1800;
+  // 위치 막대가 오른쪽에서 날아오거나, 다시 오른쪽으로 사라지는 시간입니다. CSS와 같게 둡니다.
+  const SCREEN_RAIL_MOVE_MS = 840;
   // 버튼을 눌러 화면을 바꿀 때, 막대가 채워지는 기본 시간입니다. 화면 밀기와 비슷합니다.
   const SCREEN_RAIL_FILL_MS = 540;
   let screen_rail_timer = 0;
@@ -1773,6 +1775,10 @@
   let is_screen_rail_pinned = false;
   // 화면을 민 직후의 클릭이 위치 표시를 다시 켜거나 끄지 않게 합니다.
   let screen_rail_ignore_click_until = 0;
+  // 오른쪽으로 날아가 사라지는 중이면 참입니다. 이때는 다시 불러올 수 있습니다.
+  let is_screen_rail_leaving = false;
+  // 사라짐 움직임이 끝난 뒤 hidden을 켜는 타이머입니다.
+  let screen_rail_leave_timer = 0;
 
   /**
    * 움직임 줄이기를 켠 브라우저인지 확인합니다.
@@ -1850,6 +1856,23 @@
   }
 
   /**
+   * 위치 막대가 화면에 보이거나, 날아오는 중이면 참입니다.
+   * 오른쪽으로 사라지는 중이면 거짓입니다.
+   */
+  function is_screen_rail_open(rail) {
+    return Boolean(rail && !rail.hidden && !is_screen_rail_leaving);
+  }
+
+  /**
+   * 사라지는 움직임을 멈추고, 다시 나타날 수 있게 표시를 되돌립니다.
+   */
+  function cancel_screen_rail_leave() {
+    window.clearTimeout(screen_rail_leave_timer);
+    screen_rail_leave_timer = 0;
+    is_screen_rail_leaving = false;
+  }
+
+  /**
    * 숨어 있던 위치 표시를 오른쪽 바깥에서 제자리로 날려 보냅니다.
    */
   function play_screen_rail_enter(rail) {
@@ -1867,7 +1890,7 @@
 
   /**
    * 위치 표시를 화면에 올립니다. 채우기 방향은 호출한 쪽에서 정합니다.
-   * 숨어 있다가 처음 보일 때만 오른쪽에서 날아옵니다.
+   * 숨어 있거나 사라지는 중이면 오른쪽에서 다시 날아옵니다.
    */
   function reveal_screen_rail(should_animate) {
     const rail = document.getElementById("screen_rail");
@@ -1875,12 +1898,15 @@
       console.error("화면 위치 표시를 찾지 못했습니다.");
       return;
     }
-    const was_hidden = rail.hidden;
+    const was_away = rail.hidden || is_screen_rail_leaving;
+    cancel_screen_rail_leave();
     paint_screen_rail({ animate: should_animate === true });
     rail.hidden = false;
     rail.setAttribute("aria-hidden", "false");
-    if (was_hidden) {
+    if (was_away) {
       play_screen_rail_enter(rail);
+    } else {
+      rail.classList.add("is_shown");
     }
   }
 
@@ -1945,7 +1971,8 @@
   }
 
   /**
-   * 위치 표시를 숨깁니다.
+   * 위치 표시를 오른쪽 바깥으로 날려 보낸 뒤 숨깁니다.
+   * 나타날 때와 같이, 바로 지우지 않고 움직임이 끝난 다음에 감춥니다.
    */
   function hide_screen_rail() {
     const rail = document.getElementById("screen_rail");
@@ -1954,11 +1981,61 @@
     is_screen_rail_pinned = false;
     stop_screen_rail_fill();
     last_screen_rail_index = -1;
-    if (rail) {
-      rail.classList.remove("is_shown");
-      rail.hidden = true;
-      rail.setAttribute("aria-hidden", "true");
+    if (!rail || rail.hidden || is_screen_rail_leaving) {
+      return;
     }
+    try {
+      rail.classList.remove("is_shown");
+      rail.setAttribute("aria-hidden", "true");
+      is_screen_rail_leaving = true;
+      const finish_hide = function finish_screen_rail_hide() {
+        screen_rail_leave_timer = 0;
+        if (!is_screen_rail_leaving) {
+          return;
+        }
+        rail.hidden = true;
+        is_screen_rail_leaving = false;
+      };
+      if (prefers_still_rail_motion()) {
+        finish_hide();
+        return;
+      }
+      screen_rail_leave_timer = window.setTimeout(finish_hide, SCREEN_RAIL_MOVE_MS);
+    } catch (error) {
+      console.error("위치 표시를 숨기지 못했습니다. 화면을 한 번 더 눌러 주세요.", error);
+      rail.hidden = true;
+      is_screen_rail_leaving = false;
+    }
+  }
+
+  /**
+   * 스케치 하단 감정 카드가 지금 보이는지 확인합니다.
+   */
+  function is_sketch_mood_shown() {
+    return !document.documentElement.classList.contains("is_sketch_mood_tucked");
+  }
+
+  /**
+   * 스케치 하단 감정 카드를 아래·위로 밀어 넣거나 다시 꺼냅니다.
+   * 처음 시작할 때는 지금처럼 보이는 상태를 유지합니다.
+   */
+  function set_sketch_mood_shown(is_shown) {
+    const panel = document.querySelector(".layout > .panel");
+    try {
+      document.documentElement.classList.toggle("is_sketch_mood_tucked", !is_shown);
+      if (panel) {
+        panel.setAttribute("aria-hidden", is_shown ? "false" : "true");
+      }
+    } catch (error) {
+      console.error("감정 카드를 움직이지 못했습니다. 화면을 한 번 더 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 빈곳을 누르면 감정 카드를 아래로 숨기고, 다시 누르면 위로 올립니다.
+   */
+  function toggle_sketch_mood_cards() {
+    set_sketch_mood_shown(!is_sketch_mood_shown());
   }
 
   /**
@@ -1972,7 +2049,7 @@
         console.error("화면 위치 표시를 찾지 못했습니다.");
         return;
       }
-      if (!rail.hidden) {
+      if (is_screen_rail_open(rail)) {
         hide_screen_rail();
         return;
       }
@@ -1995,7 +2072,7 @@
       window.clearTimeout(screen_rail_timer);
       screen_rail_timer = 0;
       const rail = document.getElementById("screen_rail");
-      if (!rail || !rail.hidden) {
+      if (!rail || is_screen_rail_open(rail)) {
         return;
       }
       is_screen_rail_pinned = false;
@@ -2010,7 +2087,7 @@
    */
   function sync_screen_rail() {
     const rail = document.getElementById("screen_rail");
-    if (!rail || rail.hidden) {
+    if (!is_screen_rail_open(rail)) {
       return;
     }
     try {
@@ -2032,7 +2109,7 @@
       }
       window.clearTimeout(screen_rail_timer);
       screen_rail_timer = 0;
-      if (rail.hidden) {
+      if (!is_screen_rail_open(rail)) {
         is_screen_rail_pinned = false;
         reveal_screen_rail(false);
       }
@@ -2054,7 +2131,7 @@
   function on_screen_rail_slide_settled() {
     try {
       const rail = document.getElementById("screen_rail");
-      if (!rail || rail.hidden) {
+      if (!is_screen_rail_open(rail)) {
         return;
       }
       schedule_screen_rail_hide();
@@ -2078,7 +2155,7 @@
         sync_screen_rail();
         // 밀어서 음악 목록을 연 경우에는 전환이 끝난 뒤 잠시 머물다 숨깁니다.
         const rail = document.getElementById("screen_rail");
-        if (rail && !rail.hidden && !is_screen_rail_pinned) {
+        if (is_screen_rail_open(rail) && !is_screen_rail_pinned) {
           schedule_screen_rail_hide();
         }
       });
@@ -2117,6 +2194,7 @@
         return;
       }
       toggle_screen_rail();
+      toggle_sketch_mood_cards();
       if (is_sketch_quote_open()) {
         dismiss_sketch_quote_to_bubble();
       }
@@ -2663,6 +2741,8 @@
       }
       // 스케치를 떠나도 하단 비눗방울은 유지합니다. (상단 문장만 접어둡니다.)
       if (design !== root.DESIGN_SKETCH) {
+        // 다른 화면의 기분 카드는 가운데에 있으므로, 스케치에서 숨긴 상태를 풀어 둡니다.
+        set_sketch_mood_shown(true);
         hide_sketch_result_card();
         if (typeof root.clear_sketch_tarot_vision === "function") {
           root.clear_sketch_tarot_vision();
@@ -2793,6 +2873,11 @@
       document.addEventListener("today_word_slide_start", on_screen_rail_slide_start);
       document.addEventListener("today_word_slide_settled", on_screen_rail_slide_settled);
       bind_screen_rail_music();
+      // 처음 시작할 때 위치 막대를 오른쪽에서 날려 보여 주고, 빈곳을 누르기 전까지 둡니다.
+      is_screen_rail_pinned = true;
+      reveal_screen_rail(false);
+      // 처음 시작할 때 하단 감정 카드는 지금처럼 보이게 둡니다.
+      set_sketch_mood_shown(true);
       // 창 크기가 바뀌면 제목 아래 문장 카드 위치를 다시 맞춥니다.
       window.addEventListener("resize", function on_resize_sketch_quote() {
         if (
