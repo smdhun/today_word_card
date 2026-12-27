@@ -59,7 +59,8 @@
   let has_frame_turn = false;
   let is_waiting_music = false;
   let is_reading = false;
-  let is_trace_visible = false;
+  // 촬영 창을 열 때마다 얼굴 점과 선을 기본으로 보여 줍니다.
+  let is_trace_visible = true;
   let face_connectors = [];
   const pair_offsets = {};
   // 라이브러리 연결선이 없으면 쓰는 눈, 코, 입, 윤곽입니다.
@@ -731,6 +732,9 @@
     is_sheet_open = true;
     sheet.hidden = false;
     shutter.disabled = true;
+    // 창을 다시 열면 판독보기를 기본값인 켜짐으로 되돌립니다.
+    is_trace_visible = true;
+    sync_trace_button();
     set_trace_ready(false);
     show_camera_message(message_element, root.t("face_preparing"));
     try {
