@@ -27,6 +27,8 @@
   root.DESIGN_AURORA = "aurora";
   root.DESIGN_SKETCH = "sketch";
   root.DESIGN_RELATION = "relation";
+  // 스케치 다음에 오는 읽을거리 장입니다. 디자인 버튼 값은 아니고, 밀기와 위치 막대가 한 페이지로 봅니다.
+  root.PAGE_READ = "read";
   // 이름을 모를 때·첫 실행에 쓰는 화면입니다. 스케치로 엽니다.
   root.DESIGN_DEFAULT = root.DESIGN_SKETCH;
   root.DESIGN_STORAGE_KEY = "today_word_card_design";

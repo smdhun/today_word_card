@@ -1793,24 +1793,31 @@
   }
 
   /**
-   * 음악 목록이 열려 있으면 네 번째 칸, 아니면 지금 화면 칸을 고릅니다.
+   * 음악 목록이 열려 있으면 다섯 번째 칸, 읽을거리 장이면 두 번째 칸을 고릅니다.
    */
   function read_screen_rail_index() {
     if (document.documentElement.classList.contains("is_music_list_open")) {
-      return 3;
+      return 4;
+    }
+    if (document.documentElement.classList.contains("is_read_page")) {
+      return 1;
     }
     return screen_rail_index_for_design(document.documentElement.dataset.design);
   }
 
   /**
    * 화면 이름을 위치 표시 칸 번호로 바꿉니다.
+   * 순서는 스케치, 읽을거리, 오로라, 타로, 뮤직입니다.
    */
   function screen_rail_index_for_design(design) {
-    if (design === root.DESIGN_AURORA) {
+    if (design === (root.PAGE_READ || "read")) {
       return 1;
     }
-    if (design === root.DESIGN_TAROT) {
+    if (design === root.DESIGN_AURORA) {
       return 2;
+    }
+    if (design === root.DESIGN_TAROT) {
+      return 3;
     }
     return 0;
   }
@@ -2171,7 +2178,9 @@
    */
   function on_sketch_empty_space_click(event) {
     try {
-      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+      const is_sketch_or_read = document.documentElement.dataset.design === root.DESIGN_SKETCH
+        || document.documentElement.classList.contains("is_read_page");
+      if (!is_sketch_or_read) {
         return;
       }
       if (Date.now() < screen_rail_ignore_click_until) {

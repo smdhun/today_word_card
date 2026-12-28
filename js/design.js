@@ -1,6 +1,6 @@
 /**
  * 스케치, 오로라, 타로, 인간관계 화면을 바꾸고, 고른 화면을 브라우저에 기억합니다.
- * 휴대폰에서는 손가락을 세로로 밀면 스케치, 오로라, 타로 순으로 바뀝니다.
+ * 휴대폰에서는 손가락을 세로로 밀면 스케치, 읽을거리, 오로라, 타로 순으로 바뀝니다.
  * PC에서는 마우스휠로 스케치, 읽을거리, 오로라, 타로, 뮤직 순으로 넘어갑니다.
  * 타로(마지막 화면)에서 같은 방향(뮤직 버튼 쪽)으로 밀면 노래 목록이 열립니다.
  * 화면이 그려지기 전에 스케치로 정해야 다른 화면이 깜빡이지 않으므로 head에서 불러옵니다.
@@ -194,6 +194,7 @@
       }
       // 브라우저 화면 전환이 옛 화면을 찍어 새 크기로 늘리지 않게, 바꾸는 순간에 끊습니다.
       document.documentElement.classList.add("is_design_cut");
+      hide_read_page();
       apply_design(next_design);
       if (!save_design(next_design)) {
         show_save_notice();
@@ -214,6 +215,14 @@
   function on_pick_design(event) {
     const button = event.currentTarget;
     const next_design = button && button.dataset ? button.dataset.design : "";
+    // 읽을거리 장에서 스케치 버튼을 누르면 글 장을 닫고 첫 화면으로 돌아갑니다.
+    if (next_design === root.DESIGN_SKETCH && is_read_page_open()) {
+      hide_read_page();
+      window.scrollTo(0, 0);
+      document.dispatchEvent(new CustomEvent("today_word_design_change"));
+      hide_design_hint();
+      return;
+    }
     commit_design(next_design);
   }
 
@@ -236,14 +245,6 @@
       if (!target || typeof target.closest !== "function") {
         return false;
       }
-      // 읽을거리를 읽는 동안에는 화면을 넘기지 않고, 글만 위아래로 움직이게 합니다.
-      if (target.closest("#site_read")) {
-        return true;
-      }
-      const scroll_top = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      if (document.documentElement.dataset.design === root.DESIGN_SKETCH && scroll_top > 8) {
-        return true;
-      }
       return Boolean(target.closest("button, a, input, textarea, select, label, #music_panel, #lang_panel"));
     } catch (error) {
       console.error("밀기 시작 위치를 확인하지 못했습니다.", error);
@@ -252,29 +253,138 @@
   }
 
   /**
-   * 손가락 방향의 다음 화면입니다. 위(-1)는 다음, 아래(1)는 이전입니다.
-   * 순서는 스케치, 오로라, 타로입니다. 끝에서는 빈 문자열입니다.
+   * 읽을거리 장이 지금 펼쳐져 있는지 확인합니다.
+   */
+  function is_read_page_open() {
+    return document.documentElement.classList.contains("is_read_page");
+  }
+
+  /**
+   * 지금 보고 있는 장입니다. 읽을거리는 스케치와 오로라 사이의 한 페이지입니다.
+   */
+  function current_page() {
+    if (is_read_page_open()) {
+      return root.PAGE_READ || "read";
+    }
+    return document.documentElement.dataset.design;
+  }
+
+  /**
+   * 읽을거리 장을 펼칩니다. 스케치 앱은 숨기고 글만 한 페이지로 보여 줍니다.
+   */
+  function show_read_page() {
+    try {
+      if (document.documentElement.dataset.design !== root.DESIGN_SKETCH) {
+        commit_design(root.DESIGN_SKETCH);
+      }
+      document.documentElement.classList.add("is_read_page");
+      window.scrollTo(0, 0);
+      document.dispatchEvent(new CustomEvent("today_word_design_change"));
+      hide_design_hint();
+    } catch (error) {
+      console.error("읽을거리 장을 열지 못했습니다. 화면을 아래로 내려 글을 읽어 주세요.", error);
+    }
+  }
+
+  /**
+   * 읽을거리 장을 닫고, 스케치 첫 화면을 다시 쓸 수 있게 합니다.
+   */
+  function hide_read_page() {
+    try {
+      if (!is_read_page_open()) {
+        return;
+      }
+      document.documentElement.classList.remove("is_read_page");
+      window.scrollTo(0, 0);
+    } catch (error) {
+      console.error("읽을거리 장을 닫지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * 고른 장으로 옮깁니다. 읽을거리는 디자인 버튼을 바꾸지 않고 한 페이지로 엽니다.
+   */
+  function go_to_page(next_page) {
+    try {
+      has_left_opening_tarot = true;
+      if (next_page === (root.PAGE_READ || "read")) {
+        show_read_page();
+        return;
+      }
+      const was_read_page = is_read_page_open();
+      hide_read_page();
+      if (next_page && next_page !== document.documentElement.dataset.design) {
+        commit_design(next_page);
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (was_read_page) {
+        document.dispatchEvent(new CustomEvent("today_word_design_change"));
+      }
+    } catch (error) {
+      console.error("다음 장으로 옮기지 못했습니다. 위쪽 버튼을 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 손가락 방향의 다음 장입니다. 위(-1)는 다음, 아래(1)는 이전입니다.
+   * 순서는 스케치, 읽을거리, 오로라, 타로입니다. 끝에서는 빈 문자열입니다.
    */
   function design_beside(direction) {
-    const current_design = document.documentElement.dataset.design;
+    const page = current_page();
+    const read_page = root.PAGE_READ || "read";
     if (direction < 0) {
-      if (current_design === root.DESIGN_SKETCH) {
+      if (page === root.DESIGN_SKETCH) {
+        return read_page;
+      }
+      if (page === read_page) {
         return root.DESIGN_AURORA;
       }
-      if (current_design === root.DESIGN_AURORA) {
+      if (page === root.DESIGN_AURORA) {
         return root.DESIGN_TAROT;
       }
       return "";
     }
     if (direction > 0) {
-      if (current_design === root.DESIGN_TAROT) {
+      if (page === root.DESIGN_TAROT) {
         return root.DESIGN_AURORA;
       }
-      if (current_design === root.DESIGN_AURORA) {
+      if (page === root.DESIGN_AURORA) {
+        return read_page;
+      }
+      if (page === read_page) {
         return root.DESIGN_SKETCH;
       }
     }
     return "";
+  }
+
+  /**
+   * 읽을거리 장이 그 방향으로 더 스크롤될 수 있으면 참입니다.
+   * 글이 길면 먼저 읽고, 끝에 닿으면 옆 장으로 넘깁니다.
+   */
+  function can_read_page_scroll(delta_y) {
+    try {
+      if (!is_read_page_open()) {
+        return false;
+      }
+      const scroll_y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      const page_height = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body.scrollHeight || 0
+      );
+      const max_scroll = Math.max(0, page_height - window.innerHeight);
+      if (delta_y < 0) {
+        return scroll_y < max_scroll - 8;
+      }
+      if (delta_y > 0) {
+        return scroll_y > 8;
+      }
+      return false;
+    } catch (error) {
+      console.error("읽을거리 스크롤 위치를 확인하지 못했습니다.", error);
+      return false;
+    }
   }
 
   /**
@@ -579,7 +689,7 @@
       return;
     }
     const next_design = design_beside(direction);
-    if (!next_design) {
+    if (!next_design || next_design === (root.PAGE_READ || "read") || is_read_page_open()) {
       return;
     }
     // 옆 화면을 복사하기 전에 스케치 사진을 정해, 밀리는 동안 다른 사진이 보이지 않게 합니다.
@@ -899,6 +1009,11 @@
       if (Math.abs(delta_y) <= 12 || Math.abs(delta_y) <= Math.abs(delta_x)) {
         return;
       }
+      // 읽을거리 장이 아직 스크롤될 수 있으면 글만 움직이고, 화면은 넘기지 않습니다.
+      if (can_read_page_scroll(delta_y)) {
+        is_swipe_tracking = false;
+        return;
+      }
       event.preventDefault();
       // 빈곳을 먼저 누르지 않고 바로 밀어도 위치 막대가 보이게 알립니다.
       if (!has_told_swipe_rail) {
@@ -914,7 +1029,15 @@
         return;
       }
       const direction = delta_y < 0 ? -1 : 1;
-      if (design_beside(direction)) {
+      const next_page = design_beside(direction);
+      // 읽을거리 장은 옆 화면 복사 없이, 스케치 본문만 손가락을 따라가게 합니다.
+      if (next_page === (root.PAGE_READ || "read") || is_read_page_open()) {
+        if (!is_read_page_open()) {
+          move_stage(follow_shift(delta_y), false);
+        }
+        return;
+      }
+      if (next_page) {
         ensure_preview(direction);
       }
       place_pair(follow_shift(delta_y), false);
@@ -952,7 +1075,8 @@
       const is_flung = elapsed_ms <= SWIPE_MAX_MS && Math.abs(delta_y) >= SWIPE_MIN_Y;
       const is_pushed = Math.abs(shift_y) >= Math.max(SWIPE_MIN_Y, travel * 0.33);
       const next_design = design_for_swipe(delta_y);
-      if (!is_vertical || !next_design || (!is_flung && !is_pushed)) {
+      const is_read_turn = next_design === (root.PAGE_READ || "read") || current_page() === (root.PAGE_READ || "read");
+      if (!is_vertical || !next_design || (!is_flung && !is_pushed && !(is_read_turn && Math.abs(delta_y) >= SWIPE_MIN_Y))) {
         // 카드를 톡 누른 터치는 화면을 밀지 않습니다. 되돌리는 동작을 넣으면 카드가 번쩍입니다.
         if (Math.abs(shift_y) < 2 && !slide_preview) {
           is_slide_playing = false;
@@ -960,6 +1084,14 @@
           return;
         }
         spring_stage_back();
+        return;
+      }
+      // 읽을거리 장은 스케치·오로라와 같이 한 페이지로 넘깁니다.
+      if (is_read_turn) {
+        release_stage();
+        notify_slide_start(next_design, delta_y < 0 ? -1 : 1, 360);
+        go_to_page(next_design);
+        document.dispatchEvent(new CustomEvent("today_word_slide_settled"));
         return;
       }
       play_design_slide(next_design, delta_y);
@@ -1106,52 +1238,12 @@
   }
 
   /**
-   * 읽을거리 제목이 화면 안에 들어왔는지 봅니다.
-   * 스케치 첫 장과 글 장을 가르는 기준입니다.
+   * 휠로 옆 장을 보여 줍니다. 읽을거리도 스케치·오로라와 같은 한 페이지입니다.
    */
-  function is_read_article_in_view() {
-    const read = document.getElementById("site_read");
-    if (!read) {
-      return false;
-    }
-    const rect = read.getBoundingClientRect();
-    return rect.top < window.innerHeight * 0.62 && rect.bottom > 72;
-  }
-
-  /**
-   * 읽을거리 글이 위쪽 버튼 바로 아래에 오도록 화면을 옮깁니다.
-   */
-  function scroll_to_read_article() {
+  function show_design_from_wheel(next_design) {
     try {
-      const read = document.getElementById("site_read");
-      if (!read) {
-        window.scrollTo(0, 0);
-        return;
-      }
-      const top_bar = document.querySelector(".top_bar");
-      const bar_height = top_bar ? top_bar.getBoundingClientRect().height : 64;
-      const top = read.getBoundingClientRect().top + current_scroll_y() - bar_height - 8;
-      window.scrollTo(0, Math.max(0, Math.round(top)));
-    } catch (error) {
-      console.error("읽을거리로 화면을 옮기지 못했습니다. 화면을 아래로 내려 글을 읽어 주세요.", error);
-    }
-  }
-
-  /**
-   * 화면을 바꾸고 맨 위로 올립니다. 오로라에서 글로 돌아갈 때는 글 위치로 맞춥니다.
-   */
-  function show_design_from_wheel(next_design, should_show_read) {
-    try {
-      has_left_opening_tarot = true;
-      commit_design(next_design);
+      go_to_page(next_design);
       window.scrollTo(0, 0);
-      if (!should_show_read) {
-        return;
-      }
-      // 스케치 화면 높이가 다시 잡힌 뒤에 글 위치로 내려갑니다.
-      window.requestAnimationFrame(function wait_sketch_layout() {
-        window.requestAnimationFrame(scroll_to_read_article);
-      });
     } catch (error) {
       console.error("마우스휠로 화면을 바꾸지 못했습니다. 위쪽 버튼을 눌러 주세요.", error);
     }
@@ -1206,18 +1298,16 @@
     if (is_music_list_open()) {
       return;
     }
+    if (is_read_page_open()) {
+      show_design_from_wheel(root.DESIGN_AURORA);
+      return;
+    }
     if (current_design === root.DESIGN_SKETCH) {
-      const read = document.getElementById("site_read");
-      // 첫 스케치 장에서는 글이 보이도록 먼저 내려갑니다.
-      if (read && !is_read_article_in_view() && current_scroll_y() <= WHEEL_EDGE_PX) {
-        scroll_to_read_article();
-        return;
-      }
-      show_design_from_wheel(root.DESIGN_AURORA, false);
+      show_design_from_wheel(root.PAGE_READ || "read");
       return;
     }
     if (current_design === root.DESIGN_AURORA) {
-      show_design_from_wheel(root.DESIGN_TAROT, false);
+      show_design_from_wheel(root.DESIGN_TAROT);
       return;
     }
     if (current_design === root.DESIGN_TAROT) {
@@ -1235,15 +1325,15 @@
       return;
     }
     if (current_design === root.DESIGN_TAROT) {
-      show_design_from_wheel(root.DESIGN_AURORA, false);
+      show_design_from_wheel(root.DESIGN_AURORA);
       return;
     }
     if (current_design === root.DESIGN_AURORA) {
-      show_design_from_wheel(root.DESIGN_SKETCH, true);
+      show_design_from_wheel(root.PAGE_READ || "read");
       return;
     }
-    if (current_design === root.DESIGN_SKETCH && is_read_article_in_view()) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    if (is_read_page_open()) {
+      show_design_from_wheel(root.DESIGN_SKETCH);
     }
   }
 
@@ -1285,34 +1375,13 @@
         return;
       }
 
-      // 스케치 첫 장에서 아래로 굴리면, 글이 한 장처럼 바로 나타나게 합니다.
-      if (
-        current_design === root.DESIGN_SKETCH &&
-        is_going_down &&
-        is_at_top &&
-        !is_read_article_in_view()
-      ) {
+      // 스케치 첫 장에서 아래로 굴리면, 읽을거리 한 페이지가 바로 나타나게 합니다.
+      if (current_design === root.DESIGN_SKETCH && !is_read_page_open() && is_going_down) {
         if (event.cancelable) {
           event.preventDefault();
         }
         if (has_enough_wheel_delta(distance) && can_take_wheel_step()) {
           step_wheel_forward();
-        }
-        return;
-      }
-
-      // 읽을거리 맨 위에서 위로 굴리면 스케치 첫 장으로 돌아갑니다.
-      if (
-        current_design === root.DESIGN_SKETCH &&
-        !is_going_down &&
-        is_read_article_in_view() &&
-        is_at_top
-      ) {
-        if (event.cancelable) {
-          event.preventDefault();
-        }
-        if (has_enough_wheel_delta(distance) && can_take_wheel_step()) {
-          step_wheel_back();
         }
         return;
       }
@@ -1419,6 +1488,7 @@
       }
 
       // 실행할 때마다 스케치로 시작합니다. 다른 화면은 먼저 보이지 않습니다.
+      hide_read_page();
       apply_design(root.DESIGN_SKETCH);
 
       if (document.readyState === "loading") {

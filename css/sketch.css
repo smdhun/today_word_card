@@ -27,7 +27,7 @@
   height: auto;
   min-height: 100dvh;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   background:
     radial-gradient(circle at 18% 15%, rgba(245, 194, 107, 0.12) 0%, transparent 42%),
     radial-gradient(circle at 82% 22%, rgba(220, 230, 253, 0.14) 0%, transparent 45%),
@@ -39,7 +39,7 @@
   position: relative;
   flex: none;
   width: 100%;
-  /* 첫 화면은 지금처럼 앱이 한 장을 채우고, 그 아래 읽을거리로 내려갈 수 있게 합니다. */
+  /* 스케치 첫 장은 앱이 한 페이지를 채웁니다. 읽을거리는 다음 장에서 봅니다. */
   min-height: calc(100dvh - 64px);
   height: calc(100dvh - 64px);
   margin: 0;
@@ -48,8 +48,14 @@
   gap: 0;
 }
 
-/* 스케치에서 읽을거리는 앱 화면 바로 아래에 둡니다. 아래 고정 안내 링크에 가리지 않게 여백을 둡니다. */
-:root[data-design="sketch"] .site_read {
+/* 읽을거리 장에서는 글이 길면 위아래로 읽을 수 있게 합니다. */
+:root.is_read_page[data-design="sketch"] body {
+  overflow-y: auto;
+  height: auto;
+}
+
+/* 읽을거리 장에서도 아래 고정 안내 링크에 글이 가리지 않게 여백을 둡니다. */
+:root.is_read_page[data-design="sketch"] .site_read {
   margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
 }
 

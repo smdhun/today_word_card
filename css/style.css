@@ -125,12 +125,33 @@ h3 {
 }
 
 /*
- * 읽을거리는 스케치 다음 장입니다.
- * 오로라와 타로에서는 숨겨, 휠을 더 굴리면 다음 화면으로 바로 이어지게 합니다.
+ * 읽을거리는 스케치 다음의 한 페이지입니다.
+ * 스케치 첫 장, 오로라, 타로에서는 숨기고, 읽을거리 장에서만 보여 줍니다.
  */
+:root[data-design="sketch"]:not(.is_read_page) .site_read,
 :root[data-design="aurora"] .site_read,
 :root[data-design="tarot"] .site_read {
   display: none;
+}
+
+/*
+ * 읽을거리 장에서는 스케치 앱을 숨기고, 글만 한 화면으로 보여 줍니다.
+ * 글이 길면 이 장 안에서 위아래로 읽습니다.
+ */
+html.is_read_page .stage {
+  display: none;
+}
+
+html.is_read_page .site_read {
+  display: block;
+  margin-top: 16px;
+  margin-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+html.is_read_page body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100dvh;
 }
 
 /* 아이콘. 크기는 쓰는 곳에서 --icon_size로 정하고, 색은 글자색을 따릅니다. */
