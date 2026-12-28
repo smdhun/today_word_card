@@ -1,6 +1,7 @@
 /**
  * 스케치, 오로라, 타로, 인간관계 화면을 바꾸고, 고른 화면을 브라우저에 기억합니다.
  * 휴대폰에서는 손가락을 세로로 밀면 스케치, 오로라, 타로 순으로 바뀝니다.
+ * PC에서는 마우스휠로 스케치, 읽을거리, 오로라, 타로, 뮤직 순으로 넘어갑니다.
  * 타로(마지막 화면)에서 같은 방향(뮤직 버튼 쪽)으로 밀면 노래 목록이 열립니다.
  * 화면이 그려지기 전에 스케치로 정해야 다른 화면이 깜빡이지 않으므로 head에서 불러옵니다.
  */
@@ -1020,6 +1021,363 @@
     document.addEventListener("touchcancel", on_swipe_cancel);
   }
 
+  const WHEEL_EDGE_PX = 12;
+  const WHEEL_STEP_DELTA = 48;
+  const WHEEL_STEP_WAIT_MS = 560;
+  let last_wheel_step_at = 0;
+  let wheel_delta_sum = 0;
+  let last_wheel_going_down = false;
+  let has_bound_pc_wheel = false;
+
+  /**
+   * 지금 페이지가 얼마나 내려가 있는지 읽습니다.
+   */
+  function current_scroll_y() {
+    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  }
+
+  /**
+   * 페이지를 끝까지 내렸을 때의 스크롤 값입니다.
+   */
+  function max_scroll_y() {
+    const page_height = Math.max(
+      document.documentElement.scrollHeight || 0,
+      document.body.scrollHeight || 0
+    );
+    return Math.max(0, page_height - window.innerHeight);
+  }
+
+  /**
+   * 휠 한 칸의 거리를 픽셀로 맞춥니다. 줄 단위, 화면 단위 휠도 같습니다.
+   */
+  function wheel_distance_y(event) {
+    let distance = event.deltaY || 0;
+    if (event.deltaMode === 1) {
+      distance = distance * 16;
+    } else if (event.deltaMode === 2) {
+      distance = distance * window.innerHeight;
+    }
+    return distance;
+  }
+
+  /**
+   * 음악 목록이 펼쳐져 있는지 확인합니다.
+   * 닫히는 동안에는 목록 표시가 남아 있어도, 버튼 상태로 이미 닫힌 것으로 봅니다.
+   */
+  function is_music_list_open() {
+    try {
+      const toggle = document.getElementById("music_toggle");
+      if (toggle) {
+        return toggle.getAttribute("aria-expanded") === "true";
+      }
+      return document.documentElement.classList.contains("is_music_list_open");
+    } catch (error) {
+      console.error("음악 목록이 열려 있는지 확인하지 못했습니다.", error);
+      return false;
+    }
+  }
+
+  /**
+   * 안내 창, 카메라, 언어 목록이 열려 있으면 휠로 화면을 넘기지 않습니다.
+   */
+  function is_wheel_nav_blocked(target) {
+    try {
+      if (document.documentElement.classList.contains("is_legal_overlay_open")) {
+        return true;
+      }
+      if (is_overlay_open("camera_sheet") || is_overlay_open("music_offer")) {
+        return true;
+      }
+      if (document.documentElement.classList.contains("is_language_list_open")) {
+        return true;
+      }
+      if (!target || typeof target.closest !== "function") {
+        return false;
+      }
+      // 음악 목록 위에서는 목록만 움직입니다. 목록을 닫는 일은 바깥 휠에서만 합니다.
+      if (is_music_list_open() && target.closest("#music_panel")) {
+        return true;
+      }
+      return Boolean(target.closest("#lang_panel"));
+    } catch (error) {
+      console.error("마우스휠을 막아도 되는지 확인하지 못했습니다.", error);
+      return true;
+    }
+  }
+
+  /**
+   * 읽을거리 제목이 화면 안에 들어왔는지 봅니다.
+   * 스케치 첫 장과 글 장을 가르는 기준입니다.
+   */
+  function is_read_article_in_view() {
+    const read = document.getElementById("site_read");
+    if (!read) {
+      return false;
+    }
+    const rect = read.getBoundingClientRect();
+    return rect.top < window.innerHeight * 0.62 && rect.bottom > 72;
+  }
+
+  /**
+   * 읽을거리 글이 위쪽 버튼 바로 아래에 오도록 화면을 옮깁니다.
+   */
+  function scroll_to_read_article() {
+    try {
+      const read = document.getElementById("site_read");
+      if (!read) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      const top_bar = document.querySelector(".top_bar");
+      const bar_height = top_bar ? top_bar.getBoundingClientRect().height : 64;
+      const top = read.getBoundingClientRect().top + current_scroll_y() - bar_height - 8;
+      window.scrollTo(0, Math.max(0, Math.round(top)));
+    } catch (error) {
+      console.error("읽을거리로 화면을 옮기지 못했습니다. 화면을 아래로 내려 글을 읽어 주세요.", error);
+    }
+  }
+
+  /**
+   * 화면을 바꾸고 맨 위로 올립니다. 오로라에서 글로 돌아갈 때는 글 위치로 맞춥니다.
+   */
+  function show_design_from_wheel(next_design, should_show_read) {
+    try {
+      has_left_opening_tarot = true;
+      commit_design(next_design);
+      window.scrollTo(0, 0);
+      if (!should_show_read) {
+        return;
+      }
+      // 스케치 화면 높이가 다시 잡힌 뒤에 글 위치로 내려갑니다.
+      window.requestAnimationFrame(function wait_sketch_layout() {
+        window.requestAnimationFrame(scroll_to_read_article);
+      });
+    } catch (error) {
+      console.error("마우스휠로 화면을 바꾸지 못했습니다. 위쪽 버튼을 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 음악 목록을 열거나 닫습니다. 이미 원하는 상태면 그대로 둡니다.
+   */
+  function set_music_list_from_wheel(should_open) {
+    try {
+      if (is_music_list_open() === should_open) {
+        return;
+      }
+      document.dispatchEvent(new CustomEvent("today_word_open_music_list"));
+    } catch (error) {
+      console.error("마우스휠로 음악 목록을 바꾸지 못했습니다. Music 버튼을 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 휠을 한 번 더 굴려도 화면이 두 장 넘어가지 않게, 잠시 다음 넘김을 쉽니다.
+   */
+  function can_take_wheel_step() {
+    const now = Date.now();
+    if (now - last_wheel_step_at < WHEEL_STEP_WAIT_MS) {
+      return false;
+    }
+    last_wheel_step_at = now;
+    wheel_delta_sum = 0;
+    return true;
+  }
+
+  /**
+   * 가장자리에서 휠이 충분히 모였을 때만 다음 장으로 넘깁니다.
+   */
+  function has_enough_wheel_delta(distance) {
+    const is_going_down = distance > 0;
+    if (is_going_down !== last_wheel_going_down) {
+      wheel_delta_sum = 0;
+      last_wheel_going_down = is_going_down;
+    }
+    wheel_delta_sum += distance;
+    return Math.abs(wheel_delta_sum) >= WHEEL_STEP_DELTA;
+  }
+
+  /**
+   * 지금 화면에서 휠을 아래로 굴렸을 때 다음 장을 보여 줍니다.
+   * 순서는 스케치, 읽을거리, 오로라, 타로, 뮤직입니다.
+   */
+  function step_wheel_forward() {
+    const current_design = document.documentElement.dataset.design;
+    if (is_music_list_open()) {
+      return;
+    }
+    if (current_design === root.DESIGN_SKETCH) {
+      const read = document.getElementById("site_read");
+      // 첫 스케치 장에서는 글이 보이도록 먼저 내려갑니다.
+      if (read && !is_read_article_in_view() && current_scroll_y() <= WHEEL_EDGE_PX) {
+        scroll_to_read_article();
+        return;
+      }
+      show_design_from_wheel(root.DESIGN_AURORA, false);
+      return;
+    }
+    if (current_design === root.DESIGN_AURORA) {
+      show_design_from_wheel(root.DESIGN_TAROT, false);
+      return;
+    }
+    if (current_design === root.DESIGN_TAROT) {
+      set_music_list_from_wheel(true);
+    }
+  }
+
+  /**
+   * 지금 화면에서 휠을 위로 굴렸을 때 이전 장을 보여 줍니다.
+   */
+  function step_wheel_back() {
+    const current_design = document.documentElement.dataset.design;
+    if (is_music_list_open()) {
+      set_music_list_from_wheel(false);
+      return;
+    }
+    if (current_design === root.DESIGN_TAROT) {
+      show_design_from_wheel(root.DESIGN_AURORA, false);
+      return;
+    }
+    if (current_design === root.DESIGN_AURORA) {
+      show_design_from_wheel(root.DESIGN_SKETCH, true);
+      return;
+    }
+    if (current_design === root.DESIGN_SKETCH && is_read_article_in_view()) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  /**
+   * PC 마우스휠로 화면을 순서대로 넘깁니다.
+   * 글이나 긴 화면은 먼저 위아래로 읽고, 끝에 닿으면 다음 장이 나타납니다.
+   */
+  function on_pc_wheel(event) {
+    try {
+      if (!event || event.ctrlKey) {
+        return;
+      }
+      if (Math.abs(event.deltaX || 0) > Math.abs(event.deltaY || 0)) {
+        return;
+      }
+      if (is_wheel_nav_blocked(event.target)) {
+        return;
+      }
+      const distance = wheel_distance_y(event);
+      if (!distance) {
+        return;
+      }
+      const is_going_down = distance > 0;
+      const scroll_y = current_scroll_y();
+      const is_at_top = scroll_y <= WHEEL_EDGE_PX;
+      const is_at_bottom = scroll_y >= max_scroll_y() - WHEEL_EDGE_PX;
+      const current_design = document.documentElement.dataset.design;
+
+      // 음악 목록이 열려 있으면 아래로는 목록을 두고, 위로는 목록을 접습니다.
+      if (is_music_list_open()) {
+        if (!is_going_down) {
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+          if (has_enough_wheel_delta(distance) && can_take_wheel_step()) {
+            step_wheel_back();
+          }
+        }
+        return;
+      }
+
+      // 스케치 첫 장에서 아래로 굴리면, 글이 한 장처럼 바로 나타나게 합니다.
+      if (
+        current_design === root.DESIGN_SKETCH &&
+        is_going_down &&
+        is_at_top &&
+        !is_read_article_in_view()
+      ) {
+        if (event.cancelable) {
+          event.preventDefault();
+        }
+        if (has_enough_wheel_delta(distance) && can_take_wheel_step()) {
+          step_wheel_forward();
+        }
+        return;
+      }
+
+      // 읽을거리 맨 위에서 위로 굴리면 스케치 첫 장으로 돌아갑니다.
+      if (
+        current_design === root.DESIGN_SKETCH &&
+        !is_going_down &&
+        is_read_article_in_view() &&
+        is_at_top
+      ) {
+        if (event.cancelable) {
+          event.preventDefault();
+        }
+        if (has_enough_wheel_delta(distance) && can_take_wheel_step()) {
+          step_wheel_back();
+        }
+        return;
+      }
+
+      const can_scroll_further = is_going_down ? !is_at_bottom : !is_at_top;
+      if (can_scroll_further) {
+        wheel_delta_sum = 0;
+        return;
+      }
+
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+      if (!has_enough_wheel_delta(distance) || !can_take_wheel_step()) {
+        return;
+      }
+      if (is_going_down) {
+        step_wheel_forward();
+      } else {
+        step_wheel_back();
+      }
+    } catch (error) {
+      console.error("마우스휠로 화면을 넘기지 못했습니다. 위쪽 버튼을 눌러 주세요.", error);
+    }
+  }
+
+  /**
+   * 바깥 액자 여백에서 넘어온 휠도 같은 순서로 처리합니다.
+   */
+  function on_outer_wheel_message(event) {
+    try {
+      if (!event || event.origin !== window.location.origin) {
+        return;
+      }
+      const data = event.data;
+      if (!data || data.today_word_wheel !== true) {
+        return;
+      }
+      on_pc_wheel({
+        deltaY: data.deltaY,
+        deltaX: data.deltaX || 0,
+        deltaMode: data.deltaMode || 0,
+        ctrlKey: false,
+        cancelable: false,
+        target: document.body,
+        preventDefault: function skip_prevent() {}
+      });
+    } catch (error) {
+      console.error("바깥 화면의 마우스휠을 받지 못했습니다.", error);
+    }
+  }
+
+  /**
+   * PC 마우스휠과 바깥 액자에서 넘어온 휠을 연결합니다.
+   * 같은 연결을 두 번 달면 한 번 굴려도 화면이 두 장 넘어가므로 한 번만 붙입니다.
+   */
+  function bind_pc_wheel() {
+    if (has_bound_pc_wheel) {
+      return;
+    }
+    has_bound_pc_wheel = true;
+    window.addEventListener("wheel", on_pc_wheel, { capture: true, passive: false });
+    window.addEventListener("message", on_outer_wheel_message);
+  }
+
   /**
    * 위쪽 띠의 타로, 오로라 버튼에 클릭 동작을 연결합니다.
    */
@@ -1043,6 +1401,7 @@
       mark_pressed_button(is_known_design(current_design) ? current_design : root.DESIGN_DEFAULT);
       show_design_hint();
       bind_design_swipe();
+      bind_pc_wheel();
       window.setTimeout(open_starting_aurora, 400);
     } catch (error) {
       console.error("디자인 버튼을 연결하지 못했습니다.", error);

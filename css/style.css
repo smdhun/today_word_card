@@ -124,6 +124,15 @@ h3 {
   text-underline-offset: 3px;
 }
 
+/*
+ * 읽을거리는 스케치 다음 장입니다.
+ * 오로라와 타로에서는 숨겨, 휠을 더 굴리면 다음 화면으로 바로 이어지게 합니다.
+ */
+:root[data-design="aurora"] .site_read,
+:root[data-design="tarot"] .site_read {
+  display: none;
+}
+
 /* 아이콘. 크기는 쓰는 곳에서 --icon_size로 정하고, 색은 글자색을 따릅니다. */
 .icon_sprite {
   display: none;

@@ -61,6 +61,32 @@
             document.body.style.cssText = "visibility:visible;margin:0;height:100dvh;background:#070605;display:flex;align-items:center;justify-content:center;overflow:hidden;";
             // 폭은 휴대폰 비율(9:19.5)을 따르되, 세로가 짧은 노트북에서도 아이폰 기본 폭 390px보다 좁아지지 않습니다.
             frame.style.cssText = "flex:none;height:100dvh;width:max(390px, calc(100dvh * 9 / 19.5));max-width:100vw;max-height:calc(100vw * 19.5 / 9);border:0;background:#16130a;box-shadow:0 24px 80px rgba(0,0,0,.5);";
+            // 액자 옆 어두운 여백에서 휠을 굴려도 안쪽 화면이 같은 순서로 넘어가게 합니다.
+            listen.call(window, "wheel", function forward_outer_wheel(event) {
+              try {
+                if (event.ctrlKey) {
+                  return;
+                }
+                if (!frame.contentWindow) {
+                  return;
+                }
+                // 액자 위 휠은 안쪽 화면이 직접 받습니다.
+                if (event.target === frame) {
+                  return;
+                }
+                if (event.cancelable) {
+                  event.preventDefault();
+                }
+                frame.contentWindow.postMessage({
+                  today_word_wheel: true,
+                  deltaY: event.deltaY,
+                  deltaX: event.deltaX,
+                  deltaMode: event.deltaMode
+                }, window.location.origin);
+              } catch (error) {
+                console.error("바깥 화면의 마우스휠을 휴대폰 화면으로 넘기지 못했습니다.", error);
+              }
+            }, { passive: false });
           } catch (error) {
             document.body.style.visibility = "visible";
             console.error("휴대폰 비율 화면을 붙이지 못했습니다. 넓은 화면 그대로 봅니다.", error);
@@ -97,7 +123,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261228b">
+  <link rel="stylesheet" href="css/style.css?v=20261228c">
   <link rel="stylesheet" href="css/aurora.css?v=20261210a">
   <link rel="stylesheet" href="css/sketch.css?v=20261228b">
   <link rel="stylesheet" href="css/relation.css">
@@ -113,7 +139,7 @@
   <script src="js/i18n.js?v=20261228c"></script>
   <!-- 오로라 문장, 격언, 타로 글을 고른 언어로 바꿉니다. i18n.js 다음이어야 합니다. -->
   <script src="js/content_i18n.js?v=20261127c"></script>
-  <script src="js/design.js?v=20261228c"></script>
+  <script src="js/design.js?v=20261228f"></script>
 </head>
 <body>
   <!-- 아이콘 모음. 화면에는 보이지 않고, 아래에서 <use>로 꺼내 씁니다. -->
