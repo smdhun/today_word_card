@@ -2188,7 +2188,7 @@
           "#sketch_float_tarot_hit, #sketch_float_tarot_wrap, " +
           "#sketch_float_face_hit, #sketch_float_face_wrap, .sketch_quote_bubble, " +
           ".mood_grid, .top_bar, #result_card, .lang_box, .music_box, .design_hint, " +
-          "button, a, input, label"
+          "#site_read, button, a, input, label"
         )
       ) {
         return;

@@ -102,5 +102,18 @@
     legal_privacy: "Datenschutz",
     legal_terms: "Hinweise",
     legal_contact: "Kontakt",
+    read_h1: "So liest du Das Wort des Tages",
+    read_p1: "Das Wort des Tages ist eine Seite, die hilft, die Haltung des Tages neu zu wählen, wenn das Herz unruhig wird, indem ein kurzer Satz daneben bleibt. Auch an Tagen, an denen ein langer Text schwerfällt, kannst du eine Zeile nah an deiner Stimmung wählen und sie zum Maß des Tages machen.",
+    read_p2: "Die Sätze dieser Seite sagen die Zukunft nicht voraus und stellen keine Diagnose. Die Entscheidung trifft die lesende Person nach der eigenen Lage. Wenn Körper oder Seele lange schwer sind, kommen nahe Hilfe und fachlicher Rat zuerst.",
+    read_h_use: "So holst du auf jedem Bildschirm einen Satz",
+    read_use1: "Auf Sketch tippst du einen Tropfen am Nachthimmel an, um den Satz oder die Frage des Tages zu holen. Auf Aurora wählst du eine Stimmung und liest dann eine Nachtzeile und einen Hinweis. Auf Tarot liest du eine Frage an dich selbst, passend zur Stimmung der Karte.",
+    read_use2: "Auf jedem Bildschirm liegt ein Satz und eine Sache für heute näher am Zweck dieser Seite als viele gezogene Sätze. Bleibt eine Zeile, lies sie am Abend noch einmal und notiere, was du gehalten und was du verpasst hast.",
+    read_h_mood: "So liest du einen Satz nach Stimmung",
+    read_mood1: "Bei Freude teile oder notiere das Gute, auch klein, und vermehre Versprechen nicht zu sehr. Bei Ruhe sieh noch einmal, was schon nah ist. Eine aufgeschobene Aufgabe zu beenden reicht.",
+    read_mood2: "Bei Vorfreude behalte die Hoffnung, ohne ein Ergebnis festzulegen, das noch nicht da ist. Bei Unruhe trenne Fakten, die du jetzt prüfen kannst, von Bildern, die du noch nicht geprüft hast. Wenn der Atem eng ist oder der Schlaf weiter ausbleibt, kommen Ruhe und nahe Hilfe vor einem Satz.",
+    read_mood3: "Bei Müdigkeit darfst du eine Aufgabe von der Liste nehmen. Ruhe als Ruhe zu sehen, nicht als Faulheit, ist der Anfang. Bei Schwermut lass eine kleine Handlung wie Wasser trinken oder ein Stück gehen. Hält die gedrückte Stimmung an, kommt fachliche Hilfe zuerst.",
+    read_h_more: "Längere Texte",
+    read_more: "Texte, die die Seite erklären, stehen unten auf den Hinweisseiten. Über uns nennt Zweck und Quellen. Die Anleitung nennt die Reihenfolge jedes Bildschirms. Der Stimmungsleitfaden nennt das Maß der sechs Stimmungen.",
+    read_operator: "Betrieb: 오늘의 한마디 · Betreiber: 오늘의 한마디 · Kontakt: smdhun@gmail.com",
   });
 })();

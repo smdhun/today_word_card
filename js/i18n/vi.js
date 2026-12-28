@@ -102,5 +102,18 @@
     legal_privacy: "Quyền riêng tư",
     legal_terms: "Điều khoản",
     legal_contact: "Liên hệ",
+    read_h1: "Cách đọc Câu nói hôm nay",
+    read_p1: "Câu nói hôm nay là trang giúp chọn lại thái độ trong ngày, đặt một câu ngắn bên cạnh khi lòng dao động. Ngay cả ngày khó đọc bài dài, bạn vẫn có thể chọn một dòng gần với tâm trạng và lấy đó làm chuẩn của ngày.",
+    read_p2: "Câu trên trang này không đoán tương lai và không chẩn đoán bệnh. Người đọc tự quyết theo hoàn cảnh của mình. Nếu thân hoặc lòng khó chịu đã lâu, hãy tìm sự giúp đỡ gần bên và hướng dẫn chuyên môn trước.",
+    read_h_use: "Cách lấy câu trên từng màn hình",
+    read_use1: "Trên Sketch, chạm giọt nước trời đêm để lấy câu hoặc câu hỏi hôm nay. Trên Aurora, chọn tâm trạng rồi đọc một dòng đêm và một lưu ý. Trên Tarot, đọc một câu hỏi dành cho chính mình, theo không khí của lá bài.",
+    read_use2: "Ở màn nào cũng vậy, đọc một câu và chọn một việc hôm nay gần với mục đích của trang này hơn là rút nhiều câu. Nếu một dòng còn lại, hãy đọc lại vào buổi tối và ghi ngắn điều đã giữ và điều đã bỏ lỡ.",
+    read_h_mood: "Cách đọc câu theo tâm trạng",
+    read_mood1: "Khi vui, hãy chia sẻ hoặc ghi điều tốt dù nhỏ, và đừng thêm quá nhiều lời hứa. Khi bình yên, hãy nhìn lại điều đã ở gần. Làm xong một việc đã hoãn là đủ.",
+    read_mood2: "Khi hồi hộp, giữ hy vọng nhưng đừng kết luận kết quả chưa tới. Khi lo, tách sự thật có thể kiểm tra ngay với hình dung chưa kiểm tra. Nếu thở gấp hoặc mất ngủ kéo dài, nghỉ ngơi và sự giúp đỡ gần bên quan trọng hơn một câu.",
+    read_mood3: "Khi mệt, bạn có thể bớt một việc khỏi danh sách. Xem nghỉ ngơi là nghỉ ngơi, không phải lười, là bước đầu. Khi buồn, hãy để lại hành động nhỏ như uống nước hoặc đi bộ một chút. Nếu tâm trạng thấp kéo dài, sự giúp đỡ chuyên môn đi trước.",
+    read_h_more: "Bài dài hơn",
+    read_more: "Các bài giải thích trang được gom ở trang hướng dẫn bên dưới. Giới thiệu nói mục đích và nguồn chữ. Cách dùng nói thứ tự từng màn. Hướng dẫn tâm trạng nói tiêu chí chọn sáu tâm trạng.",
+    read_operator: "Vận hành: 오늘의 한마디 · Người vận hành: 오늘의 한마디 · Liên hệ: smdhun@gmail.com",
   });
 })();

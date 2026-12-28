@@ -102,6 +102,16 @@ body.legal_page {
   background: rgba(255, 255, 255, 0.04);
 }
 
+/* 문의 페이지의 운영 정보 목록입니다. 이메일을 누르면 메일 앱이 열립니다. */
+.legal_contact_list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.legal_contact_list li {
+  margin-bottom: 4px;
+}
+
 /* 소개 페이지 아래의 음악 출처 목록입니다. 곡 이름을 누르면 Pixabay 원본 페이지가 열립니다. */
 .legal_music_list {
   margin: 12px 0 0;

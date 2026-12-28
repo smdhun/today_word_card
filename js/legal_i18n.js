@@ -12,7 +12,7 @@
   // 처음 방문해서 고른 언어가 없을 때 보여 줄 언어입니다. 첫 화면과 같습니다.
   const LANGUAGE_FIRST_VISIT = "en";
   const LANGUAGE_FOLDER = "js/i18n/legal/";
-  const LANGUAGE_FILE_VERSION = "20261225a";
+  const LANGUAGE_FILE_VERSION = "20261228c";
   // 번역을 받는 동안 한국어가 잠깐 보이지 않게 가려 두는 최대 시간입니다.
   const LANGUAGE_HIDE_MAX_MS = 2500;
 

@@ -102,5 +102,18 @@
     legal_privacy: "Privacidade",
     legal_terms: "Termos",
     legal_contact: "Contato",
+    read_h1: "Como ler A frase de hoje",
+    read_p1: "A frase de hoje é um site que ajuda a escolher de novo a atitude do dia, deixando uma frase curta ao lado quando o ânimo oscila. Mesmo num dia em que um texto longo pesa, você pode escolher uma linha próxima do seu humor e usá-la como guia do dia.",
+    read_p2: "As frases deste site não preveem o futuro nem diagnosticam doença. Quem lê decide conforme a própria situação. Se o corpo ou o ânimo estão mal há tempo, a ajuda próxima e a orientação profissional vêm primeiro.",
+    read_h_use: "Como tirar uma frase em cada tela",
+    read_use1: "No Sketch, toque uma gota do céu noturno para tirar a frase ou a pergunta de hoje. No Aurora, escolha um humor e depois leia uma linha da noite e um cuidado. No Tarot, leia uma pergunta para si, conforme o clima da carta.",
+    read_use2: "Em qualquer tela, ler uma frase e escolher uma só coisa para hoje fica mais perto do propósito deste site do que tirar muitas frases. Se uma linha ficar, leia de novo à noite e anote o que cumpriu e o que deixou.",
+    read_h_mood: "Como ler uma frase conforme o humor",
+    read_mood1: "Na alegria, compartilhe ou anote o bem, mesmo pequeno, e não aumente demais as promessas. Na calma, olhe de novo o que já está perto. Terminar uma tarefa adiada basta.",
+    read_mood2: "No entusiasmo, guarde a esperança sem decidir um resultado que ainda não chegou. Na ansiedade, separe os fatos que pode conferir agora das imagens que ainda não conferiu. Se a respiração aperta ou o sono continua falhando, o descanso e a ajuda próxima vêm antes de uma frase.",
+    read_mood3: "No cansaço, você pode tirar uma tarefa da lista. Ver o descanso como descanso, e não como preguiça, é o começo. Na tristeza, deixe uma ação pequena como beber água ou caminhar um pouco. Se o ânimo baixo dura, a ajuda profissional vem primeiro.",
+    read_h_more: "Textos mais longos",
+    read_more: "Os textos que explicam o site estão reunidos abaixo. Sobre cobre o propósito e as fontes. Como usar cobre a ordem de cada tela. Guia de humores cobre o critério dos seis humores.",
+    read_operator: "Operação: 오늘의 한마디 · Operador: 오늘의 한마디 · Contato: smdhun@gmail.com",
   });
 })();

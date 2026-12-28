@@ -235,6 +235,14 @@
       if (!target || typeof target.closest !== "function") {
         return false;
       }
+      // 읽을거리를 읽는 동안에는 화면을 넘기지 않고, 글만 위아래로 움직이게 합니다.
+      if (target.closest("#site_read")) {
+        return true;
+      }
+      const scroll_top = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (document.documentElement.dataset.design === root.DESIGN_SKETCH && scroll_top > 8) {
+        return true;
+      }
       return Boolean(target.closest("button, a, input, textarea, select, label, #music_panel, #lang_panel"));
     } catch (error) {
       console.error("밀기 시작 위치를 확인하지 못했습니다.", error);

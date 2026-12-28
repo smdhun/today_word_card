@@ -102,5 +102,18 @@
     legal_privacy: "Privacidad",
     legal_terms: "Condiciones",
     legal_contact: "Contacto",
+    read_h1: "Cómo leer La frase de hoy",
+    read_p1: "La frase de hoy es un sitio que ayuda a elegir de nuevo la actitud del día, dejando una frase corta al lado cuando el ánimo se mueve. Incluso un día en que un texto largo cuesta, puedes elegir una línea cercana a tu humor y usarla como guía del día.",
+    read_p2: "Las frases de este sitio no predicen el futuro ni diagnostican una enfermedad. Decide quien lee, según su propia situación. Si el cuerpo o el ánimo llevan tiempo mal, la ayuda cercana y la orientación profesional van primero.",
+    read_h_use: "Cómo sacar una frase en cada pantalla",
+    read_use1: "En Sketch, toca una gota del cielo nocturno para sacar la frase o la pregunta de hoy. En Aurora, elige un humor y luego lee una línea de noche y una advertencia. En Tarot, lee una pregunta para ti, según el ánimo de la carta.",
+    read_use2: "En cualquier pantalla, leer una frase y elegir una sola cosa para hoy se acerca más al propósito de este sitio que sacar muchas frases. Si una línea se queda, léela otra vez por la noche y anota lo que cumpliste y lo que dejaste.",
+    read_h_mood: "Cómo leer una frase según el humor",
+    read_mood1: "Cuando hay alegría, comparte o anota lo bueno aunque sea poco, y no aumentes demasiado las promesas. Cuando hay calma, mira otra vez lo que ya está cerca. Terminar una tarea aplazada basta.",
+    read_mood2: "Cuando hay ilusión, guarda la esperanza sin decidir un resultado que aún no llega. Cuando hay ansiedad, separa los hechos que puedes comprobar ahora de las imágenes que no has comprobado. Si el aliento se corta o el sueño sigue sin llegar, el descanso y la ayuda cercana van antes que una frase.",
+    read_mood3: "Cuando hay cansancio, puedes quitar una tarea de la lista. Ver el descanso como descanso, no como pereza, es el comienzo. Cuando hay tristeza, deja una acción pequeña como beber agua o caminar un poco. Si el ánimo bajo dura, la ayuda profesional va primero.",
+    read_h_more: "Textos más largos",
+    read_more: "Los textos que explican el sitio están reunidos abajo. Acerca de cubre el propósito y las fuentes. Cómo usar cubre el orden de cada pantalla. Guía de humores cubre el criterio de los seis humores.",
+    read_operator: "Operación: 오늘의 한마디 · Operador: 오늘의 한마디 · Contacto: smdhun@gmail.com",
   });
 })();

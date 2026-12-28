@@ -102,5 +102,18 @@
     legal_privacy: "Confidentialité",
     legal_terms: "Conditions",
     legal_contact: "Contact",
+    read_h1: "Comment lire Le mot du jour",
+    read_p1: "Le mot du jour est un site qui aide à choisir à nouveau l'attitude du jour, en gardant une phrase courte près de soi quand le cœur vacille. Même un jour où un long texte est difficile, vous pouvez choisir une ligne proche de votre humeur et en faire le guide de la journée.",
+    read_p2: "Les phrases de ce site ne prédisent pas l'avenir et ne diagnostiquent pas une maladie. C'est le lecteur qui décide selon sa situation. Si le corps ou l'esprit va mal depuis longtemps, l'aide proche et le conseil d'un professionnel passent d'abord.",
+    read_h_use: "Comment tirer une phrase sur chaque écran",
+    read_use1: "Sur Sketch, touchez une goutte du ciel nocturne pour tirer la phrase ou la question du jour. Sur Aurora, choisissez une humeur, puis lisez une ligne de nuit et une mise en garde. Sur Tarot, lisez une question à vous poser, selon l'humeur de la carte.",
+    read_use2: "Sur n'importe quel écran, lire une phrase et choisir une seule chose à faire aujourd'hui est plus proche du but de ce site que d'en tirer beaucoup. Si une ligne reste, relisez-la le soir et notez ce que vous avez tenu et ce que vous avez manqué.",
+    read_h_mood: "Comment lire une phrase selon l'humeur",
+    read_mood1: "Dans la joie, partagez ou notez le bien, même petit, et n'ajoutez pas trop de promesses. Dans le calme, regardez à nouveau ce qui est déjà près de vous. Finir une tâche reportée suffit.",
+    read_mood2: "Dans l'élan, gardez l'espoir sans décider un résultat qui n'est pas encore là. Dans l'inquiétude, séparez les faits que vous pouvez vérifier maintenant des images non vérifiées. Si le souffle est court ou si le sommeil manque encore, le repos et l'aide proche passent avant une phrase.",
+    read_mood3: "Dans la fatigue, vous pouvez retirer une tâche de la liste. Voir le repos comme un repos, et non comme de la paresse, est le début. Dans la tristesse, laissez un petit geste comme boire de l'eau ou marcher un peu. Si l'humeur basse dure, l'aide professionnelle passe d'abord.",
+    read_h_more: "Textes plus longs",
+    read_more: "Les pages qui expliquent le site sont rassemblées ci-dessous. À propos présente le but et les sources. Mode d'emploi donne l'ordre de chaque écran. Guide des humeurs donne le critère des six humeurs.",
+    read_operator: "Exploitation : 오늘의 한마디 · Responsable : 오늘의 한마디 · Contact : smdhun@gmail.com",
   });
 })();

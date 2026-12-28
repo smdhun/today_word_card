@@ -102,5 +102,18 @@
     legal_privacy: "Privacy",
     legal_terms: "Terms",
     legal_contact: "Contact",
+    read_h1: "How to read Today's Word",
+    read_p1: "Today's Word is a site that helps you set today's attitude beside one short sentence when the day feels unsteady. Even on a day when a long article is hard to read, you can choose a line close to your mood and use it as the day's guide.",
+    read_p2: "Sentences on this site do not predict the future or diagnose illness. The reader decides according to their own situation. If body or mind has been hard for a long time, nearby help and professional guidance come first.",
+    read_h_use: "How to draw a sentence on each screen",
+    read_use1: "On Sketch, tap a night-sky droplet to draw today's sentence or question. On Aurora, choose a mood, then read a night line and a caution. On Tarot, read a question to ask yourself, matching the mood of the card.",
+    read_use2: "On any screen, reading one sentence and choosing one thing to do today is closer to the purpose of this site than drawing many sentences. If a line stays with you, read it again in the evening and note what you kept and what you missed.",
+    read_h_mood: "How to read a sentence by mood",
+    read_mood1: "When you feel joy, share or note the good thing even in a small way, and do not add too many promises. When you feel calm, look again at what is already near you. Finishing one delayed task is enough.",
+    read_mood2: "When you feel thrill, keep the hope without deciding a result that has not arrived. When you feel anxiety, separate facts you can check now from pictures you have not checked. If breath is tight or sleep keeps failing, rest and nearby help come before a sentence.",
+    read_mood3: "When you feel fatigue, you may take one item off the list. Seeing rest as rest, not as laziness, is the start. When you feel gloom, leave a small action such as drinking water or walking a little. If a low mood lasts, professional help comes first.",
+    read_h_more: "Longer notes",
+    read_more: "Pages that explain the site are gathered below. About covers the purpose and sources. How to use covers the order of each screen. Mood guide covers how to choose among the six moods.",
+    read_operator: "Operated by: 오늘의 한마디 · Operator: 오늘의 한마디 · Contact: smdhun@gmail.com",
   });
 })();

@@ -5,7 +5,7 @@
 (function init_legal_overlay() {
   const root = (window.TodayWordCard = window.TodayWordCard || {});
   // 안내 글을 열 때 예전 파일이 남지 않도록 주소 뒤에 붙이는 표시입니다.
-  const LEGAL_FRAME_VERSION = "20261225c";
+  const LEGAL_FRAME_VERSION = "20261228b";
 
   /**
    * 주소에서 파일 이름만 꺼냅니다. 예: about.html

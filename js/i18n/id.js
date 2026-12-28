@@ -102,5 +102,18 @@
     legal_privacy: "Privasi",
     legal_terms: "Ketentuan",
     legal_contact: "Kontak",
+    read_h1: "Cara membaca Kata hari ini",
+    read_p1: "Kata hari ini adalah situs yang membantu memilih lagi sikap hari ini, dengan meletakkan satu kalimat pendek di samping saat hati goyah. Bahkan pada hari ketika tulisan panjang terasa berat, Anda dapat memilih satu baris yang dekat dengan suasana dan menjadikannya pegangan hari.",
+    read_p2: "Kalimat di situs ini tidak meramal masa depan dan tidak mendiagnosis penyakit. Keputusan diambil oleh pembaca sesuai keadaannya sendiri. Jika tubuh atau hati sudah lama sulit, bantuan di sekitar dan arahan profesional didahulukan.",
+    read_h_use: "Cara mengeluarkan kalimat di setiap layar",
+    read_use1: "Di Sketch, ketuk tetes langit malam untuk mengeluarkan kalimat atau pertanyaan hari ini. Di Aurora, pilih suasana, lalu baca satu baris malam dan satu peringatan. Di Tarot, baca pertanyaan untuk diri sendiri, sesuai suasana kartu.",
+    read_use2: "Di layar mana pun, membaca satu kalimat dan memilih satu hal untuk hari ini lebih dekat ke tujuan situs ini daripada mengeluarkan banyak kalimat. Jika satu baris tertinggal, baca lagi pada malam hari dan catat singkat apa yang dijaga dan apa yang terlewat.",
+    read_h_mood: "Cara membaca kalimat menurut suasana",
+    read_mood1: "Saat gembira, bagikan atau catat hal baik meski kecil, dan jangan menambah janji terlalu banyak. Saat tenang, lihat lagi apa yang sudah dekat. Menyelesaikan satu tugas yang tertunda sudah cukup.",
+    read_mood2: "Saat berdebar, jaga harapan tanpa memutuskan hasil yang belum tiba. Saat cemas, pisahkan fakta yang bisa dicek sekarang dari bayangan yang belum dicek. Jika napas sesak atau tidur terus gagal, istirahat dan bantuan di sekitar lebih penting daripada kalimat.",
+    read_mood3: "Saat lelah, Anda boleh mengurangi satu hal dari daftar. Melihat istirahat sebagai istirahat, bukan kemalasan, adalah awal. Saat murung, sisakan tindakan kecil seperti minum air atau berjalan sebentar. Jika suasana rendah berlangsung lama, bantuan profesional didahulukan.",
+    read_h_more: "Tulisan yang lebih panjang",
+    read_more: "Tulisan yang menjelaskan situs dikumpulkan di halaman panduan di bawah. Tentang memuat tujuan dan sumber tulisan. Cara menggunakan memuat urutan setiap layar. Panduan suasana memuat kriteria enam suasana.",
+    read_operator: "Pengelola: 오늘의 한마디 · Operator: 오늘의 한마디 · Kontak: smdhun@gmail.com",
   });
 })();

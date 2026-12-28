@@ -66,8 +66,62 @@ input {
 
 p,
 h1,
-h2 {
+h2,
+h3 {
   margin: 0;
+}
+
+/*
+ * 첫 화면 앱 아래에 두는 읽을거리입니다.
+ * 휴대폰 비율은 그대로 두고, 아래로 내리면 직접 쓴 글을 읽을 수 있게 합니다.
+ */
+.site_read {
+  position: relative;
+  z-index: 42;
+  width: min(680px, calc(100% - 28px));
+  margin: 28px auto 36px;
+  padding: 22px 18px 28px;
+  border: 1px solid rgba(233, 226, 210, 0.18);
+  border-radius: 18px;
+  background: rgba(10, 14, 28, 0.88);
+  color: #eef3fb;
+  font-family: var(--font_serif);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.site_read h2,
+.site_read h3 {
+  color: #f0d7a2;
+  font-weight: 600;
+}
+
+.site_read h2 {
+  margin-bottom: 12px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.site_read h3 {
+  margin: 20px 0 8px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.site_read p {
+  margin: 0 0 10px;
+  color: #d7e0f0;
+}
+
+.site_read_links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.site_read a {
+  color: #f0d7a2;
+  text-underline-offset: 3px;
 }
 
 /* 아이콘. 크기는 쓰는 곳에서 --icon_size로 정하고, 색은 글자색을 따릅니다. */
